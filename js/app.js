@@ -343,6 +343,41 @@ const departments = [
         softColor: "#EDEFFD",
 
         link: ""
+    },
+
+        {
+        number: "19",
+
+        name: "Maintenance Department",
+
+        icon: "build",
+
+        description:
+            "Plant and equipment maintenance, breakdowns and preventive schedules.",
+
+        color: "#5B6B82",
+
+        softColor: "#EEF2F7",
+
+        link: ""
+    },
+
+
+    {
+        number: "20",
+
+        name: "Farm Coordination Department",
+
+        icon: "agriculture",
+
+        description:
+            "Farm coordination, placements, field visits and farm performance follow-up.",
+
+        color: "#6F8F2E",
+
+        softColor: "#F2F7E6",
+
+        link: ""
     }
 
 ];
@@ -362,6 +397,8 @@ document.addEventListener(
         renderDepartments();
 
         initializeComingSoonModal();
+
+        updateSystemStats();
 
         updateDateTime();
 
@@ -845,3 +882,73 @@ document.addEventListener(
     "DOMContentLoaded",
     initializeBuildingIntro
 );
+function updateSystemStats() {
+
+    const total = departments.length;
+
+    const active = departments.filter(
+        (department) => department.link?.trim()
+    ).length;
+
+    const pending = total - active;
+
+    const percent = Math.round((active / total) * 100);
+
+    const setText = (id, value) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = value;
+    };
+
+    setText("activeCount", active);
+    setText("pendingCount", pending);
+    setText("activePercent", `${percent}%`);
+    setText("statsSummary", `${active} of ${total} systems are live`);
+
+    const ring = document.getElementById("statsRing");
+
+    if (ring) {
+        requestAnimationFrame(() => {
+            ring.style.setProperty("--pct", percent);
+        });
+    }
+
+}
+/* =========================================================
+   DATE & TIME
+========================================================= */
+
+function updateDateTime() {
+
+    const now = new Date();
+
+    const setText = (id, value) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = value;
+    };
+
+    setText(
+        "currentDate",
+        now.toLocaleDateString("en-GB", {
+            day: "2-digit",
+            month: "short",
+            year: "numeric"
+        })
+    );
+
+    setText(
+        "currentDay",
+        now.toLocaleDateString("en-US", {
+            weekday: "long"
+        })
+    );
+
+    setText(
+        "currentTime",
+        now.toLocaleTimeString("en-US", {
+            hour: "2-digit",
+            minute: "2-digit",
+            hour12: true
+        })
+    );
+
+}s

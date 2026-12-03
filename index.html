@@ -89,49 +89,43 @@
             <div class="hero-topbar">
 
 
-                <div class="date-card">
+<div class="stats-card">
 
-                    <div class="date-row">
+    <div class="stats-header">
+        <span class="stats-live-dot"></span>
+        <span>SYSTEM STATUS</span>
+    </div>
 
-                        <span class="material-icons">
-                            calendar_month
-                        </span>
+    <div class="stats-body">
 
-                        <div>
-                            <strong id="currentDate">
-                                --
-                            </strong>
+        <div class="stats-ring" id="statsRing">
+            <div class="stats-ring-inner">
+                <strong id="activePercent">0%</strong>
+                <small>LIVE</small>
+            </div>
+        </div>
 
-                            <small id="currentDay">
-                                --
-                            </small>
-                        </div>
+        <div class="stats-numbers">
 
-                    </div>
+            <div class="stat-box stat-active">
+                <strong id="activeCount">--</strong>
+                <small>Active Systems</small>
+            </div>
 
+            <div class="stat-box stat-pending">
+                <strong id="pendingCount">--</strong>
+                <small>Yet to Activate</small>
+            </div>
 
-                    <div class="date-divider"></div>
+        </div>
 
+    </div>
 
-                    <div class="date-row">
+    <div class="stats-footer" id="statsSummary">
+        -- of -- systems are live
+    </div>
 
-                        <span class="material-icons">
-                            schedule
-                        </span>
-
-                        <div>
-                            <strong id="currentTime">
-                                --
-                            </strong>
-
-                            <small>
-                                Local Time
-                            </small>
-                        </div>
-
-                    </div>
-
-                </div>
+</div>
 
 
 
@@ -160,44 +154,59 @@
 
 
                 <!-- STATUS -->
+<!-- DATE / TIME + KPI -->
 
-                <div class="system-status-card">
+<div class="hero-right">
 
-                    <div class="status-heading">
+    <div class="clock-card">
 
-                        <span class="material-icons">
-                            monitoring
-                        </span>
+        <div class="clock-row">
 
-                        <div>
-                            <strong>
-                                All Systems
-                            </strong>
+            <span class="clock-icon clock-icon-time">
+                <span class="material-icons">schedule</span>
+            </span>
 
-                            <small>
-                                Centralized Access
-                            </small>
-                        </div>
+            <div>
+                <strong id="currentTime" class="clock-time">--</strong>
+                <small>Local Time</small>
+            </div>
 
-                    </div>
+        </div>
+
+        <div class="clock-divider"></div>
+
+        <div class="clock-row">
+
+            <span class="clock-icon clock-icon-date">
+                <span class="material-icons">calendar_month</span>
+            </span>
+
+            <div>
+                <strong id="currentDate" class="clock-date">--</strong>
+                <small id="currentDay">--</small>
+            </div>
+
+        </div>
+
+    </div>
 
 
-                    <div class="status-divider"></div>
+    <a href="kpi.html" class="kpi-button">
 
+        <span class="kpi-icon">
+            <span class="material-icons">query_stats</span>
+        </span>
 
-                    <div class="department-count">
+        <span class="kpi-text">
+            <strong>Top Management KPI Dashboard</strong>
+            <small>Executive Insights</small>
+        </span>
 
-                        <strong>
-                            18
-                        </strong>
+        <span class="material-icons kpi-arrow">arrow_forward</span>
 
-                        <span>
-                            Departments & Systems
-                        </span>
+    </a>
 
-                    </div>
-
-                </div>
+</div>
 
 
             </div>
@@ -221,25 +230,6 @@
         </section>
 
 
-        <!-- =================================================
-             TOP TAB (sits on the hero's bottom line)
-        ================================================== -->
-
-        <nav class="top-tab-bar">
-
-            <button
-                id="kpiTabBtn"
-                type="button"
-                class="top-tab"
-            >
-                <span class="material-icons">
-                    query_stats
-                </span>
-
-                Top Management KPI Dashboard
-            </button>
-
-        </nav>
 
 
 
