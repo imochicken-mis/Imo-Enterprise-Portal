@@ -377,7 +377,7 @@ const departments = [
 
         softColor: "#F2F7E6",
 
-        link: ""
+        link: "https://imochicken-mis.github.io/Farm-Coordination-Department/"
     }
 
 ];
