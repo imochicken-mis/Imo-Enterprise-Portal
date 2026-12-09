@@ -35,7 +35,7 @@ const departments = [
 
         softColor: "#EDF8EE",
 
-        link: ""
+        link: "https://feedmill-tau.vercel.app/"
     },
 
 
