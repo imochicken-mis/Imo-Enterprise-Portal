@@ -40,7 +40,7 @@ const departments = [
 
 
     {
-        number: "02",
+        number: "06",
 
         name: "Extension Department",
 
@@ -58,7 +58,7 @@ const departments = [
 
 
     {
-        number: "03",
+        number: "07",
 
         name: "Live Bird Department",
 
@@ -77,7 +77,7 @@ const departments = [
 
 
     {
-        number: "04",
+        number: "08",
 
         name: "Production Department",
 
@@ -95,7 +95,7 @@ const departments = [
 
 
     {
-        number: "05",
+        number: "10",
 
         name: "Quality Department",
 
@@ -113,7 +113,7 @@ const departments = [
 
 
     {
-        number: "06",
+        number: "09",
 
         name: "Finished Goods Department",
 
@@ -131,7 +131,7 @@ const departments = [
 
 
     {
-        number: "07",
+        number: "12",
 
         name: "Sales Department",
 
@@ -149,7 +149,7 @@ const departments = [
 
 
     {
-        number: "08",
+        number: "13",
 
         name: "HR Department",
 
@@ -167,7 +167,7 @@ const departments = [
 
 
     {
-        number: "09",
+        number: "17",
 
         name: "Finance Department",
 
@@ -185,7 +185,7 @@ const departments = [
 
 
     {
-        number: "10",
+        number: "23",
 
         name: "Internal Audit",
 
@@ -203,7 +203,7 @@ const departments = [
 
 
     {
-        number: "11",
+        number: "25",
 
         name: "ERP System",
 
@@ -221,7 +221,7 @@ const departments = [
 
 
     {
-        number: "12",
+        number: "26",
 
         name: "General Stores Department",
 
@@ -239,7 +239,7 @@ const departments = [
 
 
     {
-        number: "13",
+        number: "30",
 
         name: "CCTV / GPS",
 
@@ -257,7 +257,7 @@ const departments = [
 
 
     {
-        number: "14",
+        number: "16",
 
         name: "General Admin Department",
 
@@ -275,7 +275,7 @@ const departments = [
 
 
     {
-        number: "15",
+        number: "28",
 
         name: "Security Department",
 
@@ -293,7 +293,7 @@ const departments = [
 
 
     {
-        number: "16",
+        number: "27",
 
         name: "Procurement Department",
 
@@ -311,7 +311,7 @@ const departments = [
 
 
     {
-        number: "17",
+        number: "18",
 
         name: "Transport Department",
 
@@ -329,7 +329,7 @@ const departments = [
 
 
     {
-        number: "18",
+        number: "19",
 
         name: "Automobile Department",
 
@@ -346,7 +346,7 @@ const departments = [
     },
 
         {
-        number: "19",
+        number: "20",
 
         name: "Maintenance Department",
 
@@ -364,7 +364,7 @@ const departments = [
 
 
     {
-        number: "20",
+        number: "24",
 
         name: "Farm Coordination Department",
 
@@ -432,7 +432,7 @@ function renderDepartments() {
     grid.innerHTML = "";
 
 
-    // LINK THIYENA SYSTEM PALAWENIYATA
+    // ACTIVE TILES FIRST, EACH GROUP IN DEPARTMENT LIST ORDER
     const hasSystemLink =
         (department) =>
             Boolean(department.link?.trim());
@@ -440,15 +440,16 @@ function renderDepartments() {
     const orderedDepartments =
         [...departments].sort(
             (a, b) =>
-                hasSystemLink(b) - hasSystemLink(a)
+                hasSystemLink(b) - hasSystemLink(a) ||
+                a.number - b.number
         );
 
 
     orderedDepartments.forEach(
-        (department, index) => {
+        (department) => {
 
             const displayNumber =
-                String(index + 1).padStart(2, "0");
+                department.number;
 
             const card =
                 document.createElement(
