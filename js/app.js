@@ -342,7 +342,7 @@ const departments = [
 
         softColor: "#EDEFFD",
 
-        link: ""
+        link: "https://imochicken-mis.github.io/Transport-Dep/"
     },
 
         {
@@ -359,7 +359,7 @@ const departments = [
 
         softColor: "#EEF2F7",
 
-        link: ""
+        link: "https://maintenance-app-bn9w.vercel.app/"
     },
 
 
