@@ -446,10 +446,10 @@ function renderDepartments() {
 
 
     orderedDepartments.forEach(
-        (department) => {
+        (department, index) => {
 
             const displayNumber =
-                department.number;
+                String(index + 1).padStart(2, "0");
 
             const card =
                 document.createElement(
