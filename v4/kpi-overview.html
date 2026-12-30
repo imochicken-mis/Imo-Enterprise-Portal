@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>360° Executive KPI Overview | Imo Enterprise Operations Portal</title>
+    <link rel="stylesheet" href="css/kpi-topbar.css">
+    <link rel="stylesheet" href="css/kpi-overview.css">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Icons">
+</head>
+<body class="overview-body">
+    <header class="kpi-topbar">
+            <div class="kpi-brand">
+                <img src="assets/Logo.png" alt="Imo Chicken &amp; Agro Logo" class="kpi-topbar-logo">
+                <span class="kpi-brand-name">Imo Chicken &amp; Agro (Pvt) Ltd.<small>MIS Department</small></span>
+            </div>
+            <div class="kpi-title-wrap">
+                <h1>360° Executive KPI Overview</h1>
+            </div>
+            <div class="topbar-actions">
+                <button type="button" class="kpi-back view-toggle" id="tvToggle" aria-pressed="false">
+                    <span class="material-icons">tv</span>
+                    <span class="tv-label">TV Mode</span>
+                </button>
+                <button type="button" class="kpi-back view-toggle" id="viewToggle">
+                    <span class="material-icons">table_chart</span>
+                    <span class="view-label">Monthly Table</span>
+                </button>
+                <a href="index.html#departments" class="kpi-back">
+                    <span class="material-icons">arrow_back</span>
+                    Portal
+                </a>
+            </div>
+    </header>
+    <main class="overview-page">
+        <section class="overview-content">
+            <div class="asat-tag"><span id="asAtMonth"></span></div>
+            <aside class="panel panel-left" aria-label="Summary">
+                <div class="box"><h2>KPIs on target (latest month)</h2><div id="catBox"><i class="sk sk-line"></i><i class="sk sk-line"></i><i class="sk sk-line"></i><i class="sk sk-line"></i></div></div>
+                <div class="box"><h2>KPI count (latest month)</h2><div id="countBox"><i class="sk sk-line"></i><i class="sk sk-line"></i><i class="sk sk-line"></i></div></div>
+                <div class="box"><h2>Departments reporting</h2><div id="repBox"><i class="sk sk-block"></i><i class="sk sk-line"></i></div></div>
+                <div class="box keys"><span><i class="good"></i>✓ Achieved</span><span><i class="bad"></i>✕ Missed</span><span><i class="nodata"></i>No data</span><span><i class="hold"></i>KPI Hold</span><span>Inner ring: KPI 01</span></div>
+                <div class="wheel-note" style="font-family:Calibri, 'Segoe UI', Arial, sans-serif; font-size:15px; color:#052b6c; text-align:left">Current month · KPI 01 is the innermost cell · click a department for month values</div>
+            </aside>
+            <div class="dept-list wheel loading" id="deptList"></div>
+            <section class="box detail-box" id="detail" aria-label="Department month values" hidden></section>
+            <section class="box month-view" id="monthView" aria-label="Monthly KPI achievement" hidden><p class="mv-note">Loading…</p></section>
+            <aside class="panel" aria-label="Missed KPIs">
+                <div class="box"><h2>KPIs missed (latest month)</h2><div id="missList"><i class="sk sk-line"></i><i class="sk sk-line"></i><i class="sk sk-line"></i><i class="sk sk-line"></i><i class="sk sk-line"></i><i class="sk sk-line"></i></div></div>
+                <div class="box"><h2>Most missed KPIs</h2><div id="worstList"><i class="sk sk-line"></i><i class="sk sk-line"></i><i class="sk sk-line"></i><i class="sk sk-line"></i><i class="sk sk-line"></i></div></div>
+                <div class="box" id="pendingBox" hidden><h2>Pending departments</h2><div id="pendingList"></div></div>
+            </aside>
+        </section>
+    </main>
+    <script src="js/departments.js"></script>
+    <script src="js/kpi-shared.js"></script>
+    <script src="js/kpi-sound.js"></script>
+    <script>
+        const MONTH_NAMES = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+        const YEAR = new Date().getFullYear();
+        const esc = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+        const kpiNo = r => parseInt(String(r['KPI No'] || '').replace(/\D/g, ''), 10) || 0;
+
+        // One department's sheet rows -> { kpis: { n: { name, standard, unit, op, months: [12], year, avg } } }
+        function summarize(dept, sheetRows) {
+            const src = SOURCES[dept.no];
+            const kpis = {};
+            // The 360 overview ignores Status: a KPI switched off in the sheet is an ordinary KPI here and stays in the totals
+            const names = {};
+            sheetRows.forEach(r => {
+                const name = String(r['KPI Name'] || '').trim();
+                const n = kpiNo(r);
+                if (n && name) names[n] = name;
+                const stamp = monthKey(r['Month']);
+                if (!name || !n || !stamp) return;
+                const date = new Date(stamp);
+                if (date.getFullYear() !== YEAR) return;
+                const yearly = /^\d{4}$/.test(String(r['Month'] || '').trim());
+                const k = (kpis[n] ||= { n, name, rawStd: null, months: Array(12).fill(null), year: null, latest: 0 });
+                if (stamp >= k.latest) { k.latest = stamp; k.name = name; if (parseStandard(r['Standard'])) k.rawStd = r['Standard']; }
+                const hasValue = String(r['Value'] || '').trim() !== '';
+                if (!hasValue) return;
+                (yearly ? (k.yearRow = r) : (k.monthRows ||= {})[date.getMonth()] = r);
+            });
+            const blank = (n, name) => ({ n, name, months: Array(12).fill(null), year: null, latest: 0 });
+            // a KPI with no rows for this year still counts, with no data
+            Object.entries(names).forEach(([n, name]) => { kpis[n] ||= blank(+n, name); });
+            // the sheet may leave switched-off rows out, so a KPI number missing before the last one is filled in too
+            const lastN = Math.max(0, ...Object.keys(kpis).map(Number));
+            for (let n = 1; n < lastN; n++) {
+                if (!kpis[n] && !(src.absent || []).includes(n)) kpis[n] = blank(n, 'KPI ' + String(n).padStart(2, '0'));
+            }
+            Object.values(kpis).forEach(k => {
+                const fallback = k.rawStd ? parseStandard(k.rawStd) : null;
+                const metric = r => metricForRow(r, src, fallback);
+                const vals = [];
+                Object.entries(k.monthRows || {}).forEach(([m, r]) => {
+                    const x = metric(r);
+                    if (!isNaN(x.value)) { k.months[m] = x.value; vals.push(x.value); if (x.unit) k.unit = x.unit; }
+                });
+                if (k.yearRow) {
+                    const x = metric(k.yearRow);
+                    if (!isNaN(x.value)) { k.year = x.value; vals.push(x.value); if (x.unit) k.unit = x.unit; }
+                }
+                k.std = fallback ? (src.fractionPercent && !fallback.unit && fallback.n > 0 && fallback.n <= 1 ? { ...fallback, n: fallback.n * 100, unit: '%' } : fallback) : null;
+                if (!k.unit && k.std) k.unit = k.std.unit;
+                k.op = (k.std && k.std.op) || null;
+                k.avg = vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : NaN;
+                // latest month that has a value (a yearly KPI has its single yearly value)
+                let lm = -1;
+                k.months.forEach((v, m) => { if (v != null) lm = m; });
+                k.latest = lm >= 0 ? k.months[lm] : (k.year != null ? k.year : NaN);
+                k.latestLabel = lm >= 0 ? MONTH_NAMES[lm] : (k.year != null ? 'Year ' + YEAR : '');
+            });
+            return kpis;
+        }
+
+        const stdText = k => !k.std ? '' : k.std.op === 'range'
+            ? `${fmt(k.std.n)} – ${withUnit(k.std.n2, k.unit)}`
+            : `${k.op ? SYM[k.op] + ' ' : ''}${withUnit(k.std.n, k.unit)}`;
+        const cls = (v, k) => { const ok = meets(v, k.std, k.op); return ok === null ? 'neutral' : ok ? 'good' : 'bad'; };
+        const tip = k => `${k.name}${k.std ? ' | Standard ' + stdText(k) : ''}`;
+        const list = document.getElementById('deptList');
+        const detail = document.getElementById('detail');
+
+                let lastResults = [];
+        let openNo = null;         // department shown expanded at the top
+        let asAt = -1;             // newest month that has data in any department
+        const hasMonths = k => k.months.some(v => v != null);
+        // the wheel shows the as-at month only: no value for that month = "No data" (yearly KPIs keep their yearly value)
+        const valueOf = k => hasMonths(k) ? (k.months[asAt] ?? NaN) : (k.year ?? NaN);
+        const modeLabel = k => hasMonths(k) ? MONTH_NAMES[asAt] + ' ' + YEAR : 'Year ' + YEAR;
+
+        // ---- helicopter wheel: all 29 departments, one wedge each, KPI 01 is the innermost cell ----
+        const WHEEL = [['Operational', [1, 2, 3, 4, 5, 6, 7, 8, 10, 24, 29], '#c98a3d'], ['Service', [9, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 25, 26, 27, 28], '#052b6c']];
+        const shortName = d => d.name.replace(/\s+Department$/i, '');
+        const kpiList = kpis => Object.values(kpis).sort((a, b) => a.n - b.n);
+        const polar = (r, a) => `${(r * Math.sin(a * Math.PI / 180)).toFixed(2)} ${(-r * Math.cos(a * Math.PI / 180)).toFixed(2)}`;
+        const wedge = (r1, r2, a1, a2) => `M${polar(r1, a1)}L${polar(r2, a1)}A${r2} ${r2} 0 0 1 ${polar(r2, a2)}L${polar(r1, a2)}A${r1} ${r1} 0 0 0 ${polar(r1, a1)}Z`;
+        const kpiData = (k, v) => {
+            const std = k.std ? stdText(k) : '';
+            if (k.inactive) return { c: 'inactive', attr: `data-name="${esc(k.name)}" data-state="Inactive"` };
+            if (isNaN(v)) return { c: 'nodata', attr: `data-name="${esc(k.name)}" data-std="${esc(std)}" data-state="No data"` };
+            const c = cls(v, k);
+            return { c, attr: `data-name="${esc(k.name)}" data-std="${esc(std)}" data-when="${esc(modeLabel(k))}" data-val="${esc(withUnit(v, k.unit))}" data-state="${c === 'good' ? 'Achieved' : c === 'bad' ? 'Not achieved' : ''}"` };
+        };
+
+        function wheelHtml(results) {
+            const byNo = new Map(results.map(r => [r.dept.no, r]));
+            const listed = WHEEL.flatMap(g => g[1]);
+            const order = [...listed, ...results.map(r => r.dept.no).filter(n => !listed.includes(n))].filter(n => byNo.has(n));
+            const step = 360 / order.length, start = 6, inner = 205, outer = 355;
+            const thick = (outer - inner) / Math.max(6, ...results.map(r => kpiList(r.kpis).length));
+            let met = 0;
+            const sectors = order.map((no, i) => {
+                const { dept, kpis } = byNo.get(no), items = kpiList(kpis);
+                const a = start + i * step, a1 = a - step * .46, a2 = a + step * .46, norm = (a + 360) % 360, flip = norm > 180;
+                const cells = items.map((k, j) => {
+                    const d = kpiData(k, valueOf(k)), r1 = inner + j * thick, r2 = r1 + thick - 2.5;
+                    if (d.c === 'good') met++;
+                    const mark = d.c === 'good' ? '✓' : d.c === 'bad' ? '✕' : '–';
+                    const [x, y] = polar((r1 + r2) / 2, a).split(' ');
+                    return `<g ${d.attr} class="cell ${d.c}"><path d="${wedge(r1, r2, a1, a2)}"/><text x="${x}" y="${y}"${mark === '–' ? ` transform="rotate(${norm} ${x} ${y})"` : ''}>${mark}</text></g>`;
+                }).join('');
+                // department score = each active KPI's actual achievement, not capped (no data = 0%) / number of active KPIs
+                const live = items.filter(k => !k.inactive);
+                const score = live.length ? Math.round(live.reduce((t, k) => t + (attainment(valueOf(k), k.std, k.op) || 0), 0) / live.length) : null;
+                let badge = '';
+                if (score !== null) {
+                    const [bx, by] = polar(outer + 29, a).split(' '), tone = score >= 75 ? '#1f9254' : score >= 50 ? '#d98a12' : '#d64532';
+                    badge = `<g class="dept-score"><circle cx="${bx}" cy="${by}" r="21" fill="${tone}" stroke="#fff" stroke-width="3"/><text x="${bx}" y="${by}" text-anchor="middle" style="font:800 14px Calibri,sans-serif;fill:#fff">${score}%</text></g>`;
+                }
+                // KPI on hold: amber wedge with the words along it, no cells and no score
+                const hold = `<path class="hold" d="${wedge(inner, outer, a1, a2)}"><title>${esc(shortName(dept))} | KPI Hold</title></path><text class="hold-txt" transform="rotate(${norm - 90}) translate(${(inner + outer) / 2} 0)${flip ? ' rotate(180)' : ''}">KPI HOLD</text>`;
+                const body = dept.kpiHold ? hold : items.length ? cells : `<path class="blank" d="${wedge(inner, outer, a1, a2)}"><title>${esc(shortName(dept))} | No data</title></path>`;
+                const label = `<text class="lbl" transform="rotate(${norm - 90}) translate(${outer + 56} 0)${flip ? ' rotate(180)' : ''}" text-anchor="${flip ? 'end' : 'start'}">${esc(shortName(dept))}</text>`;
+                return `<g class="sector${items.length ? ' has' : ''}"${items.length ? ` data-no="${no}"` : ''} data-dept="${no}" style="--i:${i}">${body}${badge}${label}</g>`;
+            }).join('');
+            // two categories: a coloured arc inside the ring, with its name and its own on-target %
+            let at = 0;
+            const groups = WHEEL.map(([name, nos, color]) => {
+                const here = nos.filter(x => byNo.has(x)), n = here.length;
+                const a1 = start + (at - .42) * step, a2 = start + (at + n - .58) * step, mid = (a1 + a2) / 2;
+                at += n;
+                const norm = (mid + 360) % 360, turn = norm > 90 && norm < 270 ? norm + 180 : norm, [x, y] = polar(176, mid).split(' ');
+                return `<path d="M${polar(196, a1)}A196 196 0 ${a2 - a1 > 180 ? 1 : 0} 1 ${polar(196, a2)}" fill="none" stroke="${color}" stroke-width="6"/><text class="grp" fill="${color}" transform="translate(${x} ${y}) rotate(${turn})">${name}</text>`;
+            }).join('');
+            // % = achieved out of all active KPIs (a KPI with no data counts as not achieved)
+            const active = results.flatMap(r => kpiList(r.kpis)).filter(k => !k.inactive), total = active.length;
+            // change = this % against the same % for the month before
+            const before = active.filter(k => meets(hasMonths(k) ? (k.months[asAt - 1] ?? NaN) : (k.year ?? NaN), k.std, k.op)).length;
+            const diff = asAt > 0 && total ? Math.round(met / total * 100) - Math.round(before / total * 100) : null;
+            // the centre turns like a coin between two faces: KPIs on target, and the month's achievement %
+            // (the second is the same figure as the month table's Company Overall Avg)
+            const overall = m => {
+                const v = listed.filter(n => byNo.has(n)).map(n => monthScore(byNo.get(n).kpis, m)).filter(x => x !== null);
+                return v.length ? Math.round(v.reduce((t, x) => t + x, 0) / v.length) : null;
+            };
+            const face = (cls, value, what, change) => `<g class="face ${cls}"><circle class="disc" r="160"/><circle class="rim" r="149"/><text class="pct" y="-16">${value === null ? '–' : value + '%'}</text>`
+                + (asAt < 0 ? '' : `<text class="asat" y="72">${what} · ${MONTH_NAMES[asAt].slice(0, 3)} ${YEAR}</text>`)
+                + (change === null ? '' : `<text class="diff ${change > 0 ? 'up' : change < 0 ? 'down' : ''}" y="104">${change > 0 ? '▲ ' : change < 0 ? '▼ ' : ''}${change === 0 ? 'No change' : Math.abs(change) + '%'} vs previous month</text>`)
+                + '</g>';
+            const now = asAt < 0 ? null : overall(asAt), prev = asAt > 0 ? overall(asAt - 1) : null;
+            const centre = '<g class="centre"><circle r="165" fill="transparent"/>'
+                + face('kpis', total ? Math.round(met / total * 100) : null, 'KPIs achieved', diff)
+                + face('achv', now, 'Achievement', now === null || prev === null ? null : now - prev)
+                + '</g>';
+            return `<svg class="wheel-svg" viewBox="-540 -540 1080 1080" role="img" aria-label="KPI wheel of all departments">${sectors}${groups}`
+                + `<defs><linearGradient id="pctFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b4fa8"/><stop offset="1" stop-color="#052b6c"/></linearGradient></defs>${centre}`
+                + `</svg>`;
+        }
+
+        let flipped = false;   // table boxes turned to their blank back, where the score will go
+        // one department: heading bar + month-wise values
+        function detailHtml({ dept, kpis }) {
+            const items = kpiList(kpis);
+            const achieved = items.filter(k => !k.inactive && meets(valueOf(k), k.std, k.op)).length;
+            const count = items.filter(k => !k.inactive).length;
+            const pct = count ? Math.round(achieved / count * 100) : 0;
+            const tone = pct >= 75 ? 'good' : pct >= 50 ? 'warn' : 'bad';
+            const card = `<div class="dept-card open" data-no="${dept.no}"><span class="no">${String(dept.no).padStart(2, '0')}</span><span class="code">${esc(dept.code)}</span><span class="name" title="${esc(dept.name)}">${esc(shortName(dept) + ' Department')}</span><span class="card-actions"><a class="dept-link" href="kpi.html?dept=${dept.no}"><span class="material-icons">insights</span>KPI Dashboard</a><button type="button" class="back-btn" aria-label="Close" title="Close"><span class="material-icons">close</span></button></span></div>`;
+            const used = MONTH_NAMES.map((_, m) => m).filter(m => items.some(k => !k.inactive && k.months[m] != null));   // months with data only
+            // KPIs across the top, months down the side, yearly average last
+            const head = '<span class="mh k">Month</span>' + items.map(k => {
+                const std = k.std ? stdText(k) : '';
+                return `<span class="mh mk" title="${esc(k.name)}">KPI${String(k.n).padStart(2, '0')}${std ? ` <em class="mk-std">(${esc(std)})</em>` : ''} <small>${esc(k.name)}</small><span class="hb"><i class="v"></i><i class="a"></i></span></span>`;
+            }).join('') + `<span class="mh mk">${flipped ? 'Score' : 'Achievement Avg'}</span>`;
+            // right-hand column: the department's score for the month, same figure as the month table
+            const scores = MONTH_NAMES.map((_, m) => monthScore(kpis, m)), have = scores.filter(v => v !== null);
+            const total = (v, extra = '') => v === null ? '<span class="mc empty">-</span>' : `<span class="mc total${extra} ${v >= 75 ? 'good' : v >= 50 ? 'warn' : 'bad'}">${v}%</span>`;
+            const cell = (k, v, label) => {
+                const none = v == null || isNaN(v), isAvg = label === 'Yearly average';
+                // a KPI with no data at all still shows its 0% in the Avg row, because it counts there
+                if (none && !(isAvg && used.length)) return '<span class="mc empty">-</span>';
+                const std = k.std ? stdText(k) : '';
+                const c = none ? 'neutral' : cls(v, k), t = none ? '-' : withUnit(v, k.unit);
+                return `<span class="mc ${c}${label === 'Yearly average' ? ' avg' : ''}" data-name="${esc(k.name)}" data-std="${esc(std)}" data-when="${label}" data-val="${esc(t)}" data-state="${c === 'good' ? 'Achieved' : c === 'bad' ? 'Not achieved' : ''}"><span>${esc(t)}</span><span>${ach(k, isAvg ? used.map(m => hasMonths(k) ? k.months[m] ?? NaN : k.year ?? NaN) : [v])}</span></span>`;
+            };
+            // achievement %; the Avg row counts every month in the table, a month with no data as 0%
+            // (the same rule as the Achievement Avg column, so both directions meet in the corner)
+            const ach = (k, values) => (values.reduce((t, x) => t + (attainment(x, k.std, k.op) || 0), 0) / values.length).toFixed(1) + '%';
+            const lines = [...used, null];   // null = the average row
+            const rows = lines.map((m, i) => `<span class="mk${m === asAt ? ' now' : ''}">${m === null ? 'Avg' : MONTH_NAMES[m].slice(0, 3)}</span>` + items.map(k => {
+                if (k.inactive) return i ? '' : `<span class="mc inactive" style="grid-row: span ${lines.length}">Inactive</span>`;
+                return m === null ? cell(k, k.avg, 'Yearly average') : cell(k, k.months[m], MONTH_NAMES[m] + ' ' + YEAR);
+            }).join('') + total(m === null ? (have.length ? Math.round(have.reduce((t, v) => t + v, 0) / have.length) : null) : scores[m], m === null ? ' grand' : '')).join('');
+            // HOD photo: assets/hod/<HOD's name without Mr./Ms.>.jpeg or .jpg, so one file serves every department that person heads;
+            // the default silhouette shows until that file exists
+            const photo = (dept.hod || '').replace(/^(Mr|Ms|Mrs)\.\s*/i, '').trim().toLowerCase().replace(/\s+/g, '-');
+            // beside the photo: this month = the as-at month's score, this year = average of the months with a score
+            const year = have.length ? Math.round(have.reduce((t, v) => t + v, 0) / have.length) : null;
+            const tint = v => v == null ? '' : v >= 75 ? 'good' : v >= 50 ? 'warn' : 'bad';
+            const pc = v => v == null ? '–' : v + '%';
+            // change in the month score against the month before
+            const now = scores[asAt], prev = asAt > 0 ? scores[asAt - 1] : null;
+            const short = m => MONTH_NAMES[m].slice(0, 3);
+            const trend = now == null || prev == null ? ['', asAt < 0 ? '' : short(asAt)]
+                : [now > prev ? 'good' : now < prev ? 'bad' : '', `${now > prev ? `▲ ${now - prev}%` : now < prev ? `▼ ${prev - now}%` : 'No change'} vs ${short(asAt - 1)}`];
+            const stat = (label, value, tone = '', note = '&nbsp;', noteTone = '') => `<div class="stat"><span class="lb">${label}</span><b class="${tone}">${value}</b><small class="${noteTone}">${note}</small></div>`;
+            // Score and Rank are left empty until their rules are decided
+            const cards = `<div class="stats">${stat('This Month', pc(scores[asAt]), tint(scores[asAt]), trend[1], trend[0])}${stat('This Year', pc(year), tint(year), used.length ? `${short(used[0])} – ${short(used[used.length - 1])}` : '&nbsp;')}${stat('KPIs Achieved', `${achieved} <em>/ ${count}</em>`, tone, asAt < 0 ? '&nbsp;' : short(asAt))}${stat('Score', '–')}${stat('Rank', '–')}</div>`;
+            const hod = `<figure class="hod"><div class="who"><span class="ph"><img src="assets/hod/default.svg" alt="">${photo ? `<img src="assets/hod/${photo}.jpg" alt="HOD of ${esc(shortName(dept))}" onerror="this.src.endsWith('.jpeg') ? this.remove() : this.src = this.src.replace(/jpg$/, 'jpeg')">` : ''}</span><figcaption>${esc(dept.hod || '–')}</figcaption></div>${cards}<div class="view-tabs"><button type="button" data-flip aria-pressed="${flipped}">${flipped ? 'Achievement %' : 'Score'}</button></div></figure>`;
+            return card + hod + `<div class="month-panel"><div class="month-grid${flipped ? ' flipped' : ''}" style="grid-template-columns: 4em repeat(${items.length}, minmax(0, 1fr)) 6.5em; grid-template-rows: max-content repeat(${lines.length}, minmax(0, 3.2em))">${head}${rows}</div><div class="hb-legend"><span><i class="v"></i>KPI value</span><span><i class="a"></i>Achievement %</span></div>${used.length ? `<p class="month-note">Data entry started from ${MONTH_NAMES[used[0]]} ${YEAR}</p>` : ''}</div>`;
+        }
+
+        // ---- monthly table: department x month achievement % (same rule as the wheel score) ----
+        // month's achievements added up / number of active KPIs (a missing value counts as 0%)
+        function monthScore(kpis, m) {
+            const live = kpiList(kpis).filter(k => !k.inactive);
+            const monthly = live.filter(hasMonths);
+            if (m > asAt || (monthly.length ? !monthly.some(k => k.months[m] != null) : !live.some(k => k.year != null))) return null;
+            const sum = live.reduce((t, k) => t + (attainment(hasMonths(k) ? (k.months[m] ?? NaN) : (k.year ?? NaN), k.std, k.op) || 0), 0);
+            return live.length ? Math.round(sum / live.length) : null;
+        }
+
+        // pending: standards not set yet (no ≥ / ≤ on any KPI), or set but no value in the Google Sheet.
+        // Returns the label shown in the side list and the monthly table, or null when the department has both
+        function pendingInfo({ dept, kpis, failed }) {
+            const live = kpiList(kpis).filter(k => !k.inactive);
+            const unset = live.length ? !live.some(k => k.op) : !!dept.kpiOpen;
+            if (dept.kpiHold) return { kind: 0, unset: true, text: 'KPI Hold' };   // KPI put on hold for this department
+            if (!dept.ready || !(unset || !live.some(k => !isNaN(k.latest)))) return null;
+            if (failed) return { kind: 3, unset, text: 'Load failed' };
+            if (!unset) return { kind: 2, unset, text: 'Data not entered' };
+            return SOURCES[dept.no] ? { kind: 1, unset, text: 'Department Not Finalized' } : { kind: 0, unset, text: 'KPI not finalized' };
+        }
+
+        function renderMonthly(results) {
+            const byNo = new Map(results.map(r => [r.dept.no, r]));
+            const pill = v => v === null ? '<td class="none"></td>' : `<td class="${v >= 75 ? 'good' : v >= 50 ? 'warn' : 'bad'}">${v}%</td>`;
+            let serial = 0;
+            // bottom row: each column's average over the departments that have a value in it
+            const columns = Array.from({ length: 13 }, () => []);
+            const body = WHEEL.flatMap(g => g[1]).sort((a, b) => a - b).filter(n => byNo.has(n)).map(n => {
+                    const { dept, kpis } = byNo.get(n), info = pendingInfo(byNo.get(n));
+                    const scores = MONTH_NAMES.map((_, m) => monthScore(kpis, m));
+                    // pending: department or KPI not finalized = no values ("?" this month for department), data not entered = 0% this month
+                    if (info && info.kind <= 1) scores.fill(null);
+                    if (info && info.kind === 2 && asAt >= 0) scores[asAt] = scores[asAt] ?? 0;
+                    const have = scores.filter(v => v !== null);
+                    const avg = have.length ? Math.round(have.reduce((a, b) => a + b, 0) / have.length) : null;
+                    const name = esc(shortName(dept));
+                    const cell = (v, m) => info && info.kind === 1 && m === asAt ? '<td class="ask">?</td>' : pill(v);
+                    [...scores, avg].forEach((v, i) => { if (v !== null) columns[i].push(v); });
+                    return `<tr class="${info && info.kind === 1 ? 'ask-row' : have.length ? '' : 'empty'}"><td class="sn">${++serial}</td><td class="code">${esc(dept.code)}</td><th class="dn">${have.length ? `<a href="kpi.html?dept=${n}">${name}</a>` : name}</th>${scores.map(cell).join('')}${pill(avg)}</tr>`;
+                }).join('');
+            document.getElementById('monthView').innerHTML = `<p class="mv-title">Department-wise monthly KPI achievement, January – December ${YEAR}</p><table><thead><tr><th class="sn">No</th><th class="code">Code</th><th class="dn">Department</th>${MONTH_NAMES.map((m, i) => `<th${i === asAt ? ' class="now"' : ''}>${m.slice(0, 3)}</th>`).join('')}<th>Avg</th></tr></thead><tbody>${body}</tbody><tfoot><tr><th colspan="3">Company Overall Avg</th>${columns.map(c => pill(c.length ? Math.round(c.reduce((a, b) => a + b, 0) / c.length) : null)).join('')}</tr></tfoot></table>`;
+        }
+
+
+        const viewToggle = document.getElementById('viewToggle');
+        // switching views: the wheel eases back into the blur (no turning) and the rows drop in one by one; reversed on the way back
+        const calm = matchMedia('(prefers-reduced-motion: reduce)');
+        // no blur while it moves (re-blurring every frame is what makes it lag): the CSS blur lands when it ends
+        const zoomWheel = toTable => list.animate([
+            { transform: `scale(${toTable ? 1 : .92})`, opacity: toTable ? 1 : .4, filter: 'none' },
+            { transform: `scale(${toTable ? 1.08 : 1})`, opacity: toTable ? .6 : 1, filter: 'none' }
+        ], { duration: 600, easing: 'ease-out' });
+        const slideRows = out => document.querySelectorAll('#monthView tr').forEach((tr, i) => tr.animate(
+            [{ opacity: 0, transform: 'translateY(-18px) scale(.97)' }, { opacity: 1, transform: 'none' }],
+            out ? { duration: 180, delay: (30 - Math.min(i, 30)) * 6, direction: 'reverse', fill: 'forwards' }
+                : { duration: 320, delay: 250 + i * 18, easing: 'cubic-bezier(.2, .8, .3, 1.3)', fill: 'backwards' }));
+        let switching = false;
+        viewToggle.addEventListener('click', async () => {
+            if (switching) return;
+            const content = document.querySelector('.overview-content');
+            if (content.classList.contains('monthly') && !calm.matches) {
+                switching = true;
+                slideRows(true);
+                await new Promise(done => setTimeout(done, 360));
+                switching = false;
+            }
+            const monthly = content.classList.toggle('monthly');
+            // the rows left invisible by the way out are reset before the table shows again
+            document.querySelectorAll('#monthView tr').forEach(tr => tr.getAnimations().forEach(a => a.cancel()));
+            document.getElementById('monthView').hidden = !monthly;
+            viewToggle.querySelector('.material-icons').textContent = monthly ? 'donut_large' : 'table_chart';
+            viewToggle.querySelector('.view-label').textContent = monthly ? 'Wheel View' : 'Monthly Table';
+            tipEl.classList.remove('show');
+            // the wheel cannot be measured while hidden, so draw it again on the way back
+            if (lastResults.length) { openNo = null; render(lastResults); }
+            // start on the next frame, after the redraw, so the first frames are not dropped
+            if (!calm.matches) { if (monthly) slideRows(false); requestAnimationFrame(() => zoomWheel(monthly)); }
+        });
+
+        function render(results) {
+            lastResults = results;
+            asAt = Math.max(-1, ...results.flatMap(r => Object.values(r.kpis)).filter(k => !k.inactive)
+                .map(k => k.months.reduce((last, v, i) => v != null ? i : last, -1)));
+            list.classList.remove('loading');
+            list.classList.add('wheel');
+            list.innerHTML = wheelHtml(results);
+            detail.innerHTML = openNo == null ? '' : detailHtml(results.find(r => r.dept.no === openNo));
+            detail.hidden = openNo == null;
+            const sel = openNo == null ? null : list.querySelector(`.sector[data-no="${openNo}"]`);
+            if (sel) {   // the opened department pops out of the wheel (drawn last so it sits on top)
+                sel.classList.add('sel');
+                sel.parentNode.appendChild(sel);
+                sel.parentNode.classList.add('picked');
+            }
+            // trim the empty margin around the wheel so it is drawn as large as the space allows
+            const svg = list.querySelector('.wheel-svg');
+            if (svg) { const b = svg.getBBox(); svg.setAttribute('viewBox', `${b.x - 4} ${b.y - 4} ${b.width + 8} ${b.height + 8}`); }
+            list.parentElement.classList.toggle('detail', openNo != null);
+            renderPanels(results);
+            renderMonthly(results);
+        }
+
+        // loading screen: an arc reactor drops in from above piece by piece, its core brightens and the whole ring lights up
+        function reactorHtml() {
+            const turn = (deg, body) => `<g transform="rotate(${deg})">${body}</g>`;
+            const ten = fn => Array.from({ length: 10 }, (_, i) => fn(i)).join('');
+            // a piece flies in tumbling; where it locks in, a spark flashes
+            const drop = (delay, body, spin = 0) => `<g class="drop" style="--d:${delay}s;--spin:${spin}deg">${body}</g>`;
+            const spark = (delay, y) => `<g class="zap" style="--d:${(+delay + .42).toFixed(2)}s" transform="translate(0 ${y})"><circle r="16" fill="url(#rcZap)"/><path d="M-22 0H22M0 -14V14M-13 -9L13 9M-13 9L13 -9"/></g>`;
+            const grad = (tag, id, stops, attrs = '') => `<${tag} id="${id}" ${attrs}>${stops.map(([at, color, alpha = 1]) => `<stop offset="${at}" stop-color="${color}" stop-opacity="${alpha}"/>`).join('')}</${tag}>`;
+            const defs = '<defs>'
+                + grad('linearGradient', 'rcMetal', [[0, '#8fb0ee'], [.18, '#0d3a8c'], [.45, '#03163a'], [.62, '#2f63bd'], [.8, '#052b6c'], [1, '#86a6e0']], 'gradientUnits="userSpaceOnUse" x1="-150" y1="-185" x2="150" y2="185"')
+                + grad('linearGradient', 'rcSteel', [[0, '#f4fbff'], [.3, '#6f8a99'], [.55, '#d5e8ef'], [.75, '#40586a'], [1, '#b9d2dc']], 'gradientUnits="userSpaceOnUse" x1="-60" y1="-80" x2="60" y2="80"')
+                // across a coil: dark edges, lit middle, so it reads as round
+                + grad('linearGradient', 'rcCopper', [[0, '#4a2c0a'], [.28, '#c98a3d'], [.46, '#ffedc4'], [.62, '#e0a352'], [1, '#4a2c0a']])
+                + grad('linearGradient', 'rcBobbin', [[0, '#04070a'], [.5, '#39444f'], [1, '#04070a']])
+                + grad('radialGradient', 'rcCell', [[0, '#ffffff'], [.25, '#b9f4ff'], [.6, '#24b6ee'], [1, '#06365a']], 'gradientUnits="userSpaceOnUse" cx="0" cy="-122" r="46"')
+                + grad('radialGradient', 'rcBloom', [[0, '#e6fdff', .95], [.4, '#55d4ff', .55], [1, '#1b9fe8', 0]])
+                + grad('radialGradient', 'rcZap', [[0, '#ffffff'], [.35, '#9eeaff', .9], [1, '#37c6ff', 0]])
+                + grad('radialGradient', 'coreGlow', [[0, '#ffffff'], [.34, '#fbffff'], [.55, '#a6efff', .8], [1, '#37c6ff', 0]])
+                + '</defs>';
+            const casing = drop(0, '<circle class="casing" r="166"/><circle class="bevel" r="182"/><circle class="bevel" r="150"/><circle class="groove" r="174"/>') + spark(0, -166);
+            const cells = ten(i => turn(i * 36 + 18, drop((.25 + i * .07).toFixed(2),
+                `<path class="cell-off" d="${wedge(90, 148, -13, 13)}"/><g class="lit" style="--l:${(3.05 + i * .045).toFixed(2)}s"><path class="cell-on" d="${wedge(95, 145, -11, 11)}"/></g>`)));
+            // the order jumps around the ring so the coils do not land in a plain circle
+            const coils = ten(i => {
+                const d = (.8 + (i * 7 % 10) * .12).toFixed(2);
+                const winding = Array.from({ length: 11 }, (_, n) => `<rect class="wire" x="-18" y="${-158 + n * 5}" width="36" height="4.6" rx="2.3"/>`).join('');
+                return turn(i * 36, drop(d,
+                    '<rect class="bobbin" x="-15" y="-179" width="30" height="94" rx="4"/>' + winding
+                    + '<rect class="clamp" x="-19" y="-171" width="38" height="11" rx="3"/><rect class="clamp" x="-14" y="-102" width="28" height="12" rx="3"/><circle class="screw" cy="-165.500" r="2.6"/>', i % 2 ? 140 : -140) + spark(d, -130));
+            });
+            const teeth = ten(i => turn(i * 36 + 18, '<rect class="tooth" x="-4" y="-79" width="8" height="15" rx="1.5"/>'));
+            const ring = drop(2.05, `<circle class="hub" r="82"/><circle class="hub-steel" r="70"/><circle class="hub-glass" r="61"/>${teeth}<circle class="hub-lip" r="46"/>`, 200) + spark(2.05, -74);
+            const core = drop(2.4, '<circle class="core-off" r="40"/><circle class="core-mesh" r="30"/><circle class="core-mesh" r="18"/>') + spark(2.4, 0);
+            // light spilling from the lit cells over the coils
+            const bloom = `<g class="spill">${ten(i => turn(i * 36 + 18, `<g class="lit" style="--l:${(3.1 + i * .045).toFixed(2)}s"><circle cy="-121" r="42" fill="url(#rcBloom)"/></g>`))}</g>`;
+            // step 2: the gold gear turns and locks, while the pistons push in
+            const many = (n, fn) => Array.from({ length: n }, (_, i) => fn(i)).join('');
+            const gear = '<g class="gear">' + many(48, i => turn(i * 7.5, '<path class="cog" d="M-7 -186L-4.5 -199H4.5L7 -186Z"/>')) + '<circle class="gear-rim" r="187"/></g>';
+            const pistons = ten(i => turn(i * 36 + 18, '<g class="piston"><rect class="rod" x="-5" y="-184" width="10" height="34" rx="2"/><rect class="head" x="-10" y="-156" width="20" height="10" rx="3"/></g>'));
+            // step 3: one charge light for each department, then the power figure reaches 100%
+            const total = DEPARTMENTS.length;
+            const charge = many(total, i => turn(i * 360 / total, `<rect class="pip" x="-5" y="-219" width="10" height="13" rx="2"/><rect class="pip on" style="--l:${(3 + i * 1.3 / total).toFixed(2)}s" x="-5" y="-219" width="10" height="13" rx="2"/>`));
+            const logo = '<g class="badge"><circle class="badge-halo" r="78" fill="url(#rcBloom)"/><circle class="badge-disc" r="60"/><image href="assets/Logo.png" x="-51" y="-34.5" width="102" height="69"/></g>';
+            return `<div class="core-box" role="status" aria-label="Loading"><svg class="reactor" viewBox="-225 -225 450 450">${defs}<g class="body">`
+                + drop(0, gear) + casing + pistons + cells + coils + ring + core
+                + '</g><circle class="core-light" r="118" fill="url(#coreGlow)"/>' + bloom + charge + logo
+                + '</svg><p class="power">POWER <b>0%</b></p></div>';
+        }
+
+        // the power figure counts up in step with the charge lights
+        function countPower() {
+            const out = list.querySelector('.power b');
+            const t0 = performance.now() + 3000 / INTRO_SPEED;
+            const tick = now => {
+                if (!out.isConnected) return;
+                const p = Math.min(1, Math.max(0, (now - t0) / (1300 / INTRO_SPEED)));
+                out.textContent = Math.round(p * 100) + '%';
+                if (p < 1) requestAnimationFrame(tick);
+            };
+            requestAnimationFrame(tick);
+        }
+
+        // the side boxes ease in together with the wheel
+        function showBoxes() {
+            document.querySelector('.overview-content').classList.remove('booting');
+            document.querySelectorAll('.overview-content > .panel > *, .asat-tag').forEach((box, i) => box.animate(
+                [{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }],
+                { duration: 600, delay: 150 + i * 70, easing: 'ease-out', fill: 'backwards' }));
+        }
+
+        // the core opens like a camera shutter and the wheel comes out from inside it
+        async function reveal(results) {
+            const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+            const box = list.querySelector('.core-box');
+            if (!box || calm) { showBoxes(); return render(results); }
+            const still = box.querySelector('.reactor').cloneNode(true);
+            const at = box.querySelector('.reactor').getBoundingClientRect();
+            render(results);
+            CoreSound.open();
+            showBoxes();
+            const wheel = list.querySelector('.wheel-svg');
+            if (!wheel) return;
+            wheel.animate([{ transform: 'scale(.25)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }],
+                { duration: 900, delay: 150, easing: 'cubic-bezier(.2, .8, .3, 1.12)', fill: 'backwards' });
+            // six blades cut from the finished core slide outwards over the wheel
+            const blades = Array.from({ length: 6 }, (_, i) => {
+                const blade = document.createElement('div');
+                const corner = a => `${(50 + 80 * Math.sin(a * Math.PI / 180)).toFixed(1)}% ${(50 - 80 * Math.cos(a * Math.PI / 180)).toFixed(1)}%`;
+                blade.className = 'blade';
+                blade.style.cssText = `left:${at.left}px;top:${at.top}px;width:${at.width}px;height:${at.height}px;clip-path:polygon(50% 50%, ${corner(i * 60)}, ${corner(i * 60 + 30)}, ${corner(i * 60 + 60)})`;
+                blade.appendChild(still.cloneNode(true));
+                document.body.appendChild(blade);
+                const a = (i * 60 + 30) * Math.PI / 180, far = at.width * .75;
+                return blade.animate([
+                    { transform: 'none', opacity: 1 },
+                    { transform: `translate(${Math.sin(a) * far}px, ${-Math.cos(a) * far}px) rotate(25deg)`, opacity: 0 }
+                ], { duration: 750, easing: 'cubic-bezier(.6, 0, .3, 1)', fill: 'forwards' }).finished.then(() => blade.remove());
+            });
+            await Promise.all(blades);
+        }
+
+        function renderPanels(results) {
+            const byNo = new Map(results.map(r => [r.dept.no, r]));
+            const row = (name, right, no) => `<div class="line"${no ? ` data-dept="${no}"` : ''}><span>${name}</span><b>${right}</b></div>`;
+            const state = k => k.inactive || isNaN(valueOf(k)) ? null : meets(valueOf(k), k.std, k.op);
+
+            document.getElementById('asAtMonth').textContent = asAt < 0 ? '' : MONTH_NAMES[asAt] + '-' + YEAR;
+            document.getElementById('catBox').innerHTML = WHEEL.map(([name, nos, color]) => {
+                const states = nos.filter(n => byNo.has(n)).flatMap(n => kpiList(byNo.get(n).kpis).map(state));
+                const met = states.filter(x => x === true).length;
+                const total = nos.filter(n => byNo.has(n)).flatMap(n => kpiList(byNo.get(n).kpis)).filter(k => !k.inactive).length;
+                const pct = total ? Math.round(met / total * 100) : null;
+                return `<div class="cat-row">${row(name, pct === null ? '–' : pct + '%')}<div class="bar"><i style="width:${pct || 0}%;background:${color}"></i></div><small>${met} of ${total} on target</small></div>`;
+            }).join('');
+
+            const reporting = results.filter(r => Object.keys(r.kpis).length);
+            const all = results.flatMap(r => kpiList(r.kpis)).filter(k => !k.inactive).map(state);
+            const achieved = all.filter(x => x === true).length, notAchieved = all.filter(x => x === false).length;
+            const noData = all.length - achieved - notAchieved;
+            document.getElementById('countBox').innerHTML = row('Available KPIs', all.length)
+                + row('<span style="color:#1b8a3a">✓ Achieved</span>', achieved)
+                + row('<span style="color:#c62828">✕ Not achieved</span>', notAchieved)
+                + (noData ? row('No data', noData) : '');
+
+            const unfinished = reporting.filter(r => (pendingInfo(r) || {}).kind === 1).length;   // department not finalized: yellow
+            document.getElementById('repBox').innerHTML = `<div class="count"><b>${reporting.length}</b> of ${results.length}</div>`
+                + `<div class="dots">${results.map((r, i) => `<i${i < reporting.length - unfinished ? ' class="on"' : i < reporting.length ? ' class="wait"' : ''}></i>`).join('')}</div>`
+                + `<small>${results.length - reporting.length} departments have no KPI data yet</small>`;
+
+            const missed = reporting.map(({ dept, kpis }) => {
+                const items = kpiList(kpis);
+                return { dept, total: items.length, n: items.filter(k => state(k) === false).length };
+            }).filter(x => x.n).sort((a, b) => b.n / b.total - a.n / a.total || b.n - a.n);
+                        document.getElementById('missList').innerHTML = missed.map(x => row(esc(shortName(x.dept)), `${x.n} of ${x.total}`, x.dept.no)).join('') || '<small>None</small>';
+
+            // a department drops off the pending list once it has both standards and a value
+            const pending = results.map(r => ({ r, info: pendingInfo(r) })).filter(x => x.info);
+            document.getElementById('pendingBox').hidden = !pending.length;
+            // same labels sit together: KPI not finalized, Department Not Finalized, Data not entered, Load failed
+            pending.sort((a, b) => a.info.kind - b.info.kind);
+            document.getElementById('pendingList').innerHTML = pending.map(({ r, info }) => row(esc(shortName(r.dept)), info.unset && !r.failed ? `<span class="kpi-open">${info.text}</span>` : info.text, r.dept.no)).join('');
+
+            // months missed over the whole year, whichever filter is chosen
+            const worst = results.flatMap(({ dept, kpis }) => kpiList(kpis).filter(k => !k.inactive).map(k => {
+                const vals = k.months.filter(x => x != null);
+                if (k.year != null) vals.push(k.year);
+                return { dept, k, n: vals.filter(x => meets(x, k.std, k.op) === false).length };
+            })).filter(w => w.n).sort((a, b) => b.n - a.n).slice(0, 5);
+            document.getElementById('worstList').innerHTML = worst.map(w =>
+                `<div title="${esc(w.k.name)}">${row(`${esc(shortName(w.dept))} KPI ${String(w.k.n).padStart(2, '0')}`, `${w.n} month${w.n > 1 ? 's' : ''}`, w.dept.no)}</div>`).join('') || '<small>None</small>';
+        }
+
+        // styled tooltip for the chips
+        const tipEl = document.createElement('div');
+        tipEl.className = 'tip';
+        document.body.appendChild(tipEl);
+        [list, detail].forEach(el => el.addEventListener('mouseover', e => {
+            const c = e.target.closest('[data-name]');
+            if (!c || (openNo != null && list.contains(c))) return;   // no wheel tooltip while the table is open
+            const d = c.dataset, st = c.classList.contains('good') ? 'good' : c.classList.contains('bad') ? 'bad' : '';
+            tipEl.innerHTML = `<b>${d.name}</b>`
+                + (d.std ? `<div class="row"><span>Standard</span><span>${d.std}</span></div>` : '')
+                + (d.val ? `<div class="row"><span>${d.when}</span><span class="v ${st}">${d.val}</span></div>` : '')
+                + (d.state ? `<div class="state ${st}">${d.state}</div>` : '');
+            tipEl.classList.add('show');
+            const r = c.getBoundingClientRect(), t = tipEl.getBoundingClientRect();
+            tipEl.style.left = Math.max(6, Math.min(innerWidth - t.width - 6, r.left + r.width / 2 - t.width / 2)) + 'px';
+            tipEl.style.top = (r.top - t.height - 8 < 6 ? r.bottom + 8 : r.top - t.height - 8) + 'px';
+        }));
+        [list, detail].forEach(el => el.addEventListener('mouseout', e => { if (e.target.closest('[data-name]')) tipEl.classList.remove('show'); }));
+        list.addEventListener('scroll', () => tipEl.classList.remove('show'));
+
+        // pointing at a department in a side list lights up its wedge on the wheel
+        const glow = e => {
+            const line = e.type === 'mouseover' && e.target.closest('.panel [data-dept]');
+            list.querySelectorAll('.sector').forEach(s => s.classList.toggle('glow', !!line && s.dataset.dept === line.dataset.dept));
+        };
+        document.querySelectorAll('.panel').forEach(el => { el.addEventListener('mouseover', glow); el.addEventListener('mouseout', glow); });
+
+        const open = no => {
+            openNo = no;
+            // kept in the address, so a reload comes back to this department without the loading animation
+            history.replaceState(null, '', no == null ? location.pathname : '?dept=' + no);
+            tipEl.classList.remove('show');
+            render(lastResults);
+        };
+        list.addEventListener('click', e => {
+            const hit = e.target.closest('[data-no]');
+            if (hit) open(openNo === +hit.dataset.no ? null : +hit.dataset.no);
+        });
+        let turning = false;
+        async function flipBoxes() {
+            if (turning) return;
+            turning = true;
+            const turn = (from, to) => [...detail.querySelectorAll('.month-grid .mc')].map(c => c.animate(
+                [{ transform: `perspective(600px) rotateY(${from}deg)` }, { transform: `perspective(600px) rotateY(${to}deg)` }],
+                { duration: calm.matches ? 0 : 200, fill: 'forwards' }));
+            const out = turn(0, 90);
+            await Promise.all(out.map(a => a.finished));
+            flipped = !flipped;
+            detail.innerHTML = detailHtml(lastResults.find(r => r.dept.no === openNo));
+            await Promise.all(turn(-90, 0).map(a => a.finished.then(() => a.cancel())));
+            turning = false;
+        }
+        detail.addEventListener('click', e => {
+            if (e.target.closest('.back-btn')) open(null);
+            else if (e.target.closest('[data-flip]')) flipBoxes();
+        });
+        document.addEventListener('keydown', e => { if (e.key === 'Escape' && openNo != null) open(null); });
+
+        // TV mode: full screen, showing the wheel and then each department with data in turn, round and round
+        const TV_MS = 10 * 1000;
+        const tvToggle = document.getElementById('tvToggle');
+        let tvTimer = null;
+        function setTv(on) {
+            if (on === (tvTimer !== null) || (on && !lastResults.length)) return;   // nothing to show until the sheet is read
+            clearInterval(tvTimer);
+            tvTimer = null;
+            tvToggle.setAttribute('aria-pressed', on);
+            tvToggle.querySelector('.material-icons').textContent = on ? 'stop' : 'tv';
+            tvToggle.querySelector('.tv-label').textContent = on ? 'Stop TV' : 'TV Mode';
+            if (!on) {
+                if (document.fullscreenElement) document.exitFullscreen();
+                return open(null);
+            }
+            document.documentElement.requestFullscreen?.().catch(() => {});   // still cycles if full screen is refused
+            if (document.querySelector('.overview-content.monthly')) viewToggle.click();
+            open(null);
+            let at = 0;
+            tvTimer = setInterval(() => {
+                const slides = [null, ...lastResults.filter(r => Object.values(r.kpis).some(k => !k.inactive && (k.year != null || k.months.some(v => v != null)))).map(r => r.dept.no)];
+                at = (at + 1) % slides.length;
+                open(slides[at]);
+            }, TV_MS);
+        }
+        tvToggle.addEventListener('click', () => setTv(tvTimer === null));
+        viewToggle.addEventListener('click', e => { if (e.isTrusted) setTv(false); });   // the monthly table ends TV mode
+        document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) setTv(false); });   // Esc leaves full screen
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') setTv(false); });
+
+        const REFRESH_MS = 5 * 60 * 1000;   // read the sheet again every 5 minutes
+        const loadAll = () => Promise.all(DEPARTMENTS.map(async dept => {
+            const src = SOURCES[dept.no];
+            if (!src) return { dept, kpis: {} };
+            try {
+                const data = await fetch(`${API_URL}?sheet=${encodeURIComponent(src.sheet)}`).then(r => r.json());
+                if (!Array.isArray(data)) throw new Error(data.error || 'Bad response');
+                return { dept, kpis: summarize(dept, data) };
+            } catch (err) {
+                console.error(dept.name, err);
+                return { dept, kpis: {}, failed: true };
+            }
+        }));
+
+        // later reads redraw in place; a department that fails to load keeps the values already on screen
+        const scheduleRefresh = () => setTimeout(async () => {
+            const fresh = await loadAll();
+            tipEl.classList.remove('show');
+            render(fresh.map(r => r.failed ? lastResults.find(old => old.dept.no === r.dept.no) || r : r));
+            remember(lastResults);
+            scheduleRefresh();
+        }, REFRESH_MS);
+
+        // the last figures are kept for this browser tab, so coming back does not wait for the sheet (NaN survives as text)
+        const CACHE = 'kpiOverview2';
+        const remember = results => sessionStorage.setItem(CACHE, JSON.stringify(results.map(r => ({ no: r.dept.no, kpis: r.kpis, failed: r.failed })), (key, v) => Number.isNaN(v) ? 'NaN' : v));
+        const recall = () => {
+            const saved = JSON.parse(sessionStorage.getItem(CACHE) || 'null', (key, v) => v === 'NaN' ? NaN : v);
+            return saved && saved.map(r => ({ dept: DEPARTMENTS.find(d => d.no === r.no), kpis: r.kpis, failed: r.failed }));
+        };
+        // leaving from the monthly table: come back to the table, not to the department
+        document.getElementById('monthView').addEventListener('click', e => { if (e.target.closest('a')) sessionStorage.setItem(CACHE + 'Month', '1'); });
+
+        const returning = new URLSearchParams(location.search).get('dept');   // back from the KPI dashboard (?dept=7)
+        const calmStart = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        if (returning) {
+            // straight back to where the user was, without the loading animation
+            const fromMonth = sessionStorage.getItem(CACHE + 'Month');
+            sessionStorage.removeItem(CACHE + 'Month');
+            const show = results => {
+                render(results);
+                if (fromMonth && !document.querySelector('.overview-content.monthly')) {
+                    document.querySelector('.overview-content').classList.add('monthly');
+                    document.getElementById('monthView').hidden = false;
+                    viewToggle.querySelector('.material-icons').textContent = 'donut_large';
+                    viewToggle.querySelector('.view-label').textContent = 'Wheel View';
+                }
+            };
+            const open = results => { if (!fromMonth && results.some(r => r.dept.no == returning && Object.keys(r.kpis).length)) openNo = +returning; };
+            const saved = recall();
+            if (saved) { open(saved); show(saved); }
+            else list.innerHTML = '<p class="dept-loading">Loading…</p>';
+            loadAll().then(fresh => {
+                if (!saved) { open(fresh); show(fresh); }
+                else render(fresh.map(r => r.failed ? saved.find(old => old.dept.no === r.dept.no) || r : r));
+                remember(lastResults);
+                scheduleRefresh();
+            });
+        } else {
+            list.innerHTML = reactorHtml();
+            countPower();
+            // with motion reduced there is no build-up: the boxes are there from the start
+            let skipped = false;
+            const skipBtn = document.createElement('button');
+            skipBtn.type = 'button';
+            skipBtn.className = 'skip-intro';
+            skipBtn.textContent = 'Skip animation ⏭';
+            if (!calmStart) {
+                document.querySelector('.overview-content').classList.add('booting');
+                list.querySelector('.core-box').getAnimations({ subtree: true }).forEach(a => a.playbackRate = INTRO_SPEED);
+                CoreSound.start(list.querySelector('.core-box'));
+                document.body.appendChild(skipBtn);
+            }
+            const assembled = new Promise(done => {
+                const timer = setTimeout(done, calmStart ? 0 : 5050 / INTRO_SPEED);
+                skipBtn.onclick = () => {   // stop the build-up now; the wheel appears as soon as the sheet is read
+                    skipped = true;
+                    clearTimeout(timer);
+                    CoreSound.stop();
+                    skipBtn.remove();
+                    // the half-built core fades away first, so nothing jumps
+                    list.querySelector('.core-box').animate([{ opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(.85)' }],
+                        { duration: 350, easing: 'ease-in', fill: 'forwards' }).finished.then(() => {
+                        list.innerHTML = '<p class="dept-loading">Loading…</p>';
+                        done();
+                    });
+                };
+            });
+            loadAll().then(async results => {
+                remember(results);
+                await assembled;
+                skipBtn.remove();
+                if (skipped) {   // the wheel and the side boxes ease in
+                    render(results);
+                    showBoxes();
+                    list.querySelector('.wheel-svg')?.animate([{ opacity: 0, transform: 'scale(.82) rotate(-25deg)' }, { opacity: 1, transform: 'none' }],
+                        { duration: 1100, easing: 'cubic-bezier(.2, .7, .2, 1)', fill: 'backwards' });
+                }
+                else await reveal(results);
+                scheduleRefresh();
+            });
+        }
+    </script>
+</body>
+</html>
