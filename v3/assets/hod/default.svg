@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 385">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="40%" r="75%"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#e6e8ec"/></radialGradient>
+    <linearGradient id="tie" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#08245c"/><stop offset=".45" stop-color="#2a6fd6"/><stop offset="1" stop-color="#0a2f73"/></linearGradient>
+  </defs>
+  <rect width="340" height="385" fill="url(#bg)"/>
+  <!-- head, ears and neck -->
+  <path fill="#666b73" d="M172-4C139-4 117 14 113 43C111 56 112 68 114 81C106 77 102 84 105 96C108 109 113 118 122 117C125 131 129 141 135 148C136 158 135 165 132 172L175 215L218 172C214 164 213 155 214 146C221 138 225 128 227 116C234 118 239 108 241 96C244 83 239 76 231 80C233 67 234 54 231 41C226 13 204-4 172-4Z"/>
+  <!-- jacket -->
+  <path fill="#666b73" d="M2 385L3 262C4 232 7 214 17 209C48 199 87 187 115 174C124 170 128 162 133 153L175 200L214 153C219 163 225 169 236 173C264 184 299 193 325 201C335 205 340 228 340 260V385Z"/>
+  <!-- shirt -->
+  <path fill="#fff" d="M135 150C147 165 161 178 175 189C189 178 202 165 213 150C217 157 221 165 224 170C215 243 207 315 203 385H147C140 315 132 241 122 172C126 166 131 158 135 150Z"/>
+  <!-- collar -->
+  <path fill="none" stroke="#cdd1d8" stroke-width="2" stroke-linejoin="round" d="M135 151L133 173L155 213L175 190L195 213L215 172L213 151"/>
+  <!-- tie: knot and blade -->
+  <path fill="url(#tie)" d="M175 189C166 189 159 194 155 201C159 209 163 217 165 227H185C187 217 190 209 195 201C190 194 183 189 175 189Z"/>
+  <path fill="url(#tie)" d="M165 227H185C191 260 197 296 197 318C197 342 193 364 190 385H159C156 364 152 340 152 318C152 296 158 260 165 227Z"/>
+  <path fill="none" stroke="#08245c" stroke-width="2" d="M165 227H185"/>
+  <!-- lapels -->
+  <path fill="none" stroke="#565b63" stroke-width="3" d="M122 172C132 245 140 315 147 385M224 170C215 243 207 315 203 385"/>
+</svg>

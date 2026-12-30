@@ -1,0 +1,1159 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>
+        Top Management KPI's Dashboard | Imo Enterprise Operations Portal
+    </title>
+
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/kpi-topbar.css">
+    
+
+    <link
+        rel="stylesheet"
+        href="https://fonts.googleapis.com/icon?family=Material+Icons"
+    >
+
+</head>
+
+
+<body class="kpi-body">
+
+    <!-- =====================================================
+         TOP BAR
+    ====================================================== -->
+
+    <header class="kpi-topbar">
+
+        <div class="kpi-brand">
+            <img
+                src="assets/Logo.png"
+                alt="Imo Chicken & Agro Logo"
+                class="kpi-topbar-logo"
+            >
+            <span class="kpi-brand-name">Imo Chicken &amp; Agro (Pvt) Ltd.<small>MIS Department</small></span>
+        </div>
+
+        <div class="kpi-title-wrap">
+            <h1>Top Management KPI's Dashboard</h1>
+            <span class="kpi-month" id="kpiMonth"></span>
+        </div>
+
+        <div class="dd-wrap">
+        <div class="dd" id="dd">
+                <input
+                    id="deptInput"
+                    class="dd-input"
+                    type="text"
+                    placeholder="Select Department"
+                    autocomplete="off"
+                >
+                <span class="material-icons dd-arrow">expand_more</span>
+                <ul class="dd-list" id="ddList" hidden></ul>
+            </div>
+            <div class="dept-nav">
+                <button type="button" class="dept-nav-btn" id="prevDept"><span class="material-icons">chevron_left</span>Previous</button>
+                <button type="button" class="dept-nav-btn" id="nextDept">Next<span class="material-icons">chevron_right</span></button>
+            </div>
+        </div>
+
+        <button type="button" class="kpi-refresh" id="refreshBtn" title="Select a department first" disabled>
+            <span class="material-icons">refresh</span>
+        </button>
+
+        <a href="index.html#departments" class="kpi-back" id="backBtn">
+            <span class="material-icons">arrow_back</span>
+            Back
+        </a>
+
+    </header>
+
+
+    <main class="kpi-main">
+
+        <!-- DEPARTMENT KPIs -->
+        <section class="kpi-detail">
+
+            <div class="kpi-empty" id="kpiEmpty">
+                <span class="material-icons">touch_app</span>
+                <p>Select a department to view its KPIs</p>
+            </div>
+
+            <div class="kpi-empty kpi-notice" id="kpiNotice" hidden>
+                <span class="material-icons">construction</span>
+                <h2 id="kpiNoticeName"></h2>
+                <p>This department is not finalized</p>
+            </div>
+
+            <div class="kpi-detail-body" id="kpiBody" hidden>
+                <div class="kpi-detail-head">
+                    <span id="kpiDeptCode"></span>
+                    <h2 id="kpiDeptName"></h2>
+                    <div class="kpi-score" id="kpiScore" hidden>
+                        <div class="kpi-score-label">Achieved KPI / Total KPI</div>
+                        <div class="kpi-score-value"><b id="kpiAchieved">0</b><i>/</i><b id="kpiTotal">0</b><i>=</i><b id="kpiPercent">0%</b></div>
+                    </div>
+                    <button type="button" class="kpi-formula-btn" id="formulaBtn" title="Show how each KPI is calculated">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 4H6v2l6.5 6L6 18v2h12v-3h-7l5-5-5-5h7z"/></svg>
+                        <span id="formulaBtnText">Formulas</span>
+                    </button>
+                </div>
+                <div class="kpi-tiles" id="kpiTiles"></div>
+                <div class="kpi-lower kpi-lower-skel" id="kpiLowerSkel" hidden aria-hidden="true">
+                    <div class="kpi-chart-layout">
+                        <section class="kpi-chart-main">
+                            <span class="sk sk-line short"></span>
+                            <span class="sk sk-title"></span>
+                            <span class="sk sk-plot"></span>
+                        </section>
+                        <aside class="kpi-chart-right">
+                            <span class="sk sk-mini"></span><span class="sk sk-mini"></span>
+                            <span class="sk sk-mini"></span><span class="sk sk-mini"></span>
+                        </aside>
+                    </div>
+                    <aside class="kpi-score-coming-soon">
+                        <span class="sk sk-line short"></span>
+                        <span class="sk sk-score"></span>
+                    </aside>
+                </div>
+                <div class="kpi-lower" id="kpiLower">
+                <div class="kpi-chart-layout" id="kpiChartLayout" hidden>
+                    <section class="kpi-chart-main">
+                        <div class="kpi-chart-heading">
+                            <div>
+                                <h3 id="mainChartTitle">Select a KPI</h3>
+                                <span class="kpi-chart-period" id="mainChartPeriod"></span>
+                            </div>
+                            <div class="kpi-chart-actions">
+                                <button type="button" id="chartTypeBtn" class="kpi-filter-btn kpi-chart-type-btn" aria-label="Switch to column chart" title="Switch to column chart">
+                                    <svg class="kpi-filter-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10h3v10H5zm5.5 0V4h3v16h-3zM16 20v-7h3v7h-3z"/></svg>
+                                </button>
+                                <div class="kpi-chart-filter">
+                                    <button type="button" id="chartFilterBtn" class="kpi-filter-btn">Filter: Monthly <svg class="kpi-filter-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18l-7 8v5l-4 2v-7L3 5z"/></svg></button>
+                                    <div class="kpi-filter-menu" id="chartFilterMenu" hidden>
+                                    <button type="button" data-chart-filter="yearly"><b>Yearly</b><small>All months in current year</small></button>
+                                    <button type="button" data-chart-filter="monthly"><b>Monthly</b><small>Latest 6 months</small></button>
+                                    <button type="button" data-chart-filter="fromthis"><b>From This</b><small>Choose a month and show 6 months back</small></button>
+                                    <input class="kpi-from-month" id="chartFromMonth" type="month" aria-label="Choose starting month" hidden>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="kpi-chart" id="mainLineChart"></div>
+                    </section>
+                    <aside class="kpi-chart-right" id="miniChartsRight"></aside>
+                    <div class="kpi-chart-bottom" id="miniChartsBottom"></div>
+                </div>
+                <aside class="kpi-score-coming-soon">
+                    <h3>KPI Score Section</h3>
+                    <span>Coming Soon</span>
+                </aside>
+                </div>
+            </div>
+
+        </section>
+
+    </main>
+
+
+    <script src="js/departments.js"></script>
+    <script src="js/kpi-shared.js"></script>
+    <script>
+
+    // Current reporting month shown in the department header (for example: December-2026)
+    document.getElementById("kpiMonth").textContent =
+        `${new Date().toLocaleString("en-US", { month: "long" })}-${new Date().getFullYear()}`;
+
+
+    const kpiOrder = r => parseInt(String(r["KPI No"] || "").replace(/\D/g, ""), 10) || 0;
+
+    // Sheet rows -> KPI cards (Active only, current month) plus change vs previous month
+    function buildKpis(rows, src) {
+        const current = {};
+        const previous = {};
+        const now = new Date();
+        const currentYear = now.getFullYear();
+        const currentMonth = now.getMonth();
+        const currentKey = new Date(currentYear, currentMonth, 1).getTime();
+        const previousKey = new Date(currentYear, currentMonth - 1, 1).getTime();
+
+        function keep(map, key, row, stamp) {
+            const has = String(row["Value"] || "").trim() !== "";
+            const old = map[key];
+            if (!old || (has && !old.has) || (has === old.has && stamp >= old.stamp)) {
+                map[key] = { row, has, stamp };
+            }
+        }
+
+        rows.forEach(r => {
+            const name = (r["KPI Name"] || "").trim();
+            if (!name) return;
+            if (String(r["Status"] || "").trim().toLowerCase() !== "active") return;
+            const rowMonth = monthKey(r["Month"]);
+            const rowDate = rowMonth ? new Date(rowMonth) : null;
+            if (!rowDate) return;
+            // Yearly KPI (Month column is just a year, e.g. "2026"): shown all year long
+            const yearly = /^\d{4}$/.test(String(r["Month"] || "").trim());
+            const stamp = yearly
+                ? (rowDate.getFullYear() === currentYear ? currentKey : 0)
+                : new Date(rowDate.getFullYear(), rowDate.getMonth(), 1).getTime();
+            const key = (r["KPI No"] || name).trim();
+            if (stamp === currentKey) keep(current, key, r, stamp);
+            else if (stamp === previousKey) keep(previous, key, r, stamp);
+        });
+
+        return Object.entries(current)
+            .sort(([, a], [, b]) => kpiOrder(a.row) - kpiOrder(b.row))
+            .map(([key, entry]) => {
+                const r = entry.row;
+                const name = r["KPI Name"].trim();
+                const metric = metricForRow(r, src);
+                const v = metric.value;
+                const unit = metric.unit;
+                const stdN = metric.standard;
+
+                const op = (stdN && stdN.op) || null;
+                const ok = meets(v, stdN, op);
+
+                const out = { no: (r["KPI No"] || "").trim(), name, period: (r["Month"] || "").trim() };
+                out.value = isNaN(v) ? "--" : withUnit(v, unit);
+                if (isNaN(v)) out.status = "No Data";
+
+                const prior = previous[key] && metricForRow(previous[key].row, src, stdN);
+                if (prior && !isNaN(v) && !isNaN(prior.value)) {
+                    const delta = v - prior.value;
+                    out.changeState = delta > 0 ? "up" : delta < 0 ? "down" : "flat";
+                    out.changeArrow = delta > 0 ? "▲" : delta < 0 ? "▼" : "—";
+                    out.changeValue = `${delta > 0 ? "+" : delta < 0 ? "-" : ""}${withUnit(Math.abs(delta), unit)}`;
+                    out.changePeriod = chartMonthLabel(previous[key].row["Month"]);
+                    out.change = `${out.changeArrow} ${out.changeValue}`;
+                }
+
+                if (stdN) {
+                    out.standard = stdN.op === "range"
+                        ? `${fmt(stdN.n)} – ${withUnit(stdN.n2, unit)}`
+                        : `${op ? SYM[op] + " " : ""}${withUnit(stdN.n, unit)}`;
+                }
+                if (ok !== null) out.state = ok ? "good" : "bad";
+                const att = attainment(v, stdN, op);
+                if (att !== null) out.attain = `${Math.round(att * 10) / 10}%`;
+                return out;
+            });
+    }
+
+    let selectToken = 0;
+    const sheetCache = {};
+
+    async function loadSheet(name, force) {
+        if (force) delete sheetCache[name];
+        if (!sheetCache[name]) {
+            sheetCache[name] = fetch(`${API_URL}?sheet=${encodeURIComponent(name)}${force ? "&nocache=1&t=" + Date.now() : ""}`)
+                .then(r => r.json())
+                .then(d => {
+                    if (!Array.isArray(d)) throw new Error(d.error || "Bad response");
+                    return d;
+                })
+                .catch(err => { delete sheetCache[name]; throw err; });
+        }
+        return sheetCache[name];
+    }
+
+    const esc = t => String(t).replace(/[&<>"]/g, c =>
+        ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+    let chartItems = [];
+    let chartSourceItems = [];
+    let selectedChartKey = "";
+    let chartFilterMode = "monthly";
+    let mainChartType = "line";
+    let chartFromKey = new Date(new Date().getFullYear(), new Date().getMonth(), 1).getTime();
+
+    function filterChartItems(items) {
+        const now = new Date();
+        const currentKey = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+        const endKey = chartFilterMode === "fromthis" ? chartFromKey : currentKey;
+        const endDate = new Date(endKey);
+        const startKey = chartFilterMode === "yearly"
+            ? new Date(now.getFullYear(), 0, 1).getTime()
+            : new Date(endDate.getFullYear(), endDate.getMonth() - 5, 1).getTime();
+        return items.map(item => ({
+            ...item,
+            points: item.points.filter(point => point.key >= startKey && point.key <= (chartFilterMode === "yearly" ? currentKey : endKey))
+        })).filter(item => item.points.length);
+    }
+
+    function formatMonthYear(date) {
+        return date.toLocaleString("en-US", { month: "long", year: "numeric" });
+    }
+
+    function chartMonthLabel(value) {
+        const text = String(value || "").trim();
+        const key = monthKey(text);
+        return key ? new Date(key).toLocaleString("en-US", { month: "short" }) : text.slice(0, 3);
+    }
+
+    function chartPeriodText() {
+        const now = new Date();
+        if (chartFilterMode === "yearly") return `${now.getFullYear()} Year - Full Months`;
+        const end = chartFilterMode === "fromthis"
+            ? new Date(chartFromKey)
+            : new Date(now.getFullYear(), now.getMonth(), 1);
+        const start = new Date(end.getFullYear(), end.getMonth() - 5, 1);
+        return `From ${formatMonthYear(start)} to ${formatMonthYear(end)}`;
+    }
+
+    function chartTitleHtml(no, name) {
+        return esc(`${no ? no + " - " : ""}${name}`);
+    }
+
+    function chartValue(row, src) {
+        const value = toNum(row["Value"]);
+        if (isNaN(value)) return NaN;
+        const standard = parseStandard(row["Standard"]);
+        if (standard && (src.fractionValues || src.fractionPercent) && standard.unit === "%") return value * 100;
+        if (standard && src.fractionPercent && !standard.unit && standard.n > 0 && standard.n <= 1) return value * 100;
+        return value;
+    }
+
+    function chartStandard(row, src, name) {
+        const standard = parseStandard(row["Standard"]);
+        if (!standard || isNaN(standard.n)) return null;
+        let value = standard.n;
+        if (src.fractionPercent && !standard.unit && value > 0 && value <= 1) value *= 100;
+        return { value, pct: standard.unit === "%" || !!src.fractionPercent, value2: standard.op === "range" ? standard.n2 : NaN, op: standard.op || null };
+    }
+
+    function buildChartItems(rows, src) {
+        const grouped = {};
+        rows.forEach(row => {
+            if (String(row["Status"] || "").trim().toLowerCase() !== "active") return;
+            const name = String(row["KPI Name"] || "").trim();
+            if (/^\d{4}$/.test(String(row["Month"] || "").trim())) return;   // yearly KPI: no monthly trend to chart
+            const key = monthKey(row["Month"]);
+            const value = chartValue(row, src);
+            const standard = chartStandard(row, src, name);
+            if (!name || !key || isNaN(value)) return;
+            const group = (grouped[name] ||= { points: [], standard: NaN, no: row["KPI No"] || "" });
+            group.points.push({ key, value, month: row["Month"] });
+            if (standard) group.standard = standard;
+        });
+        return Object.entries(grouped).map(([name, group]) => {
+            const unique = [...new Map(group.points.map(p => [p.key, p])).values()].sort((a, b) => a.key - b.key);
+            return { key: name, name, no: group.no, points: unique, standard: group.standard };
+        }).filter(item => item.points.length);
+    }
+
+    function lineChartSvg(item, large) {
+        // Main chart uses the real size of its box so the plot fills all of it
+        const box = large ? document.getElementById("mainLineChart") : null;
+        const width = large ? (box && box.clientWidth > 200 ? box.clientWidth : 760) : 300;
+        const height = large ? (box && box.clientHeight > 120 ? box.clientHeight : 340) : 145;
+        const pad = large ? { l: 12, r: 20, t: 14, b: 34 } : { l: 34, r: 10, t: 12, b: 30 };
+        const values = item.points.map(p => p.value);
+        if (item.standard && !isNaN(item.standard.value)) values.push(item.standard.value);
+        if (item.standard && !isNaN(item.standard.value2)) values.push(item.standard.value2);
+        const min = Math.min(...values), max = Math.max(...values);
+        // Honest Y scale (not auto-zoomed to the data, so a small change never looks like a crash):
+        //  - percent KPIs: top is always 100, bottom is a round number 10+ points under the lowest value/standard
+        //  - everything else: starts at 0 (when no negatives) and ends at a round number above the highest value
+        const isPct = !!(item.standard && item.standard.pct) && min >= 0 && max <= 100;
+        let low, high;
+        const niceCeil = v => { const m = Math.pow(10, Math.floor(Math.log10(v || 1))); const f = v / m; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * m; };
+        if (isPct && max < 50) {
+            // low percentages (e.g. mortality 0.3%): 0 .. round number just above the data, so the line is not stuck at the bottom
+            low = 0;
+            high = niceCeil(max * 1.3);
+        } else if (isPct) {
+            low = Math.max(0, Math.floor((min - 10) / 10) * 10);
+            high = 100;
+        } else if (min >= 0) {
+            const mag = Math.pow(10, Math.floor(Math.log10(max * 1.12 || 1)));
+            low = 0;
+            high = Math.ceil(max * 1.12 / (mag / 2)) * (mag / 2) || 1;
+        } else {
+            const pad2 = (max - min) * .12 || 1;
+            low = min - pad2; high = max + pad2;
+        }
+        // Always keep head-room above the highest point so its label / "Highest" badge is never cut off
+        const headRoom = (large ? 58 : 20) / Math.max(40, height - pad.t - pad.b);
+        if ((max - low) / (high - low) > 1 - headRoom) high = low + (max - low) / (1 - headRoom);
+        const x = i => pad.l + (item.points.length === 1 ? (width - pad.l - pad.r) / 2 : i * (width - pad.l - pad.r) / (item.points.length - 1));
+        const y = value => height - pad.b - ((value - low) / (high - low)) * (height - pad.t - pad.b);
+        const coords = item.points.map((p, i) => [x(i), y(p.value)]);
+        let smoothPath = coords.length ? `M ${coords[0][0].toFixed(1)} ${coords[0][1].toFixed(1)}` : "";
+        for (let i = 0; i < coords.length - 1; i++) {
+            const p0 = coords[Math.max(0, i - 1)], p1 = coords[i];
+            const p2 = coords[i + 1], p3 = coords[Math.min(coords.length - 1, i + 2)];
+            const c1x = p1[0] + (p2[0] - p0[0]) / 6, c1y = p1[1] + (p2[1] - p0[1]) / 6;
+            const c2x = p2[0] - (p3[0] - p1[0]) / 6, c2y = p2[1] - (p3[1] - p1[1]) / 6;
+            smoothPath += ` C ${c1x.toFixed(1)} ${c1y.toFixed(1)}, ${c2x.toFixed(1)} ${c2y.toFixed(1)}, ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`;
+        }
+        const gradientId = `chartAreaGradient-${large ? "main" : String(item.name).replace(/[^a-z0-9]+/gi, "-")}`;
+        const areaPath = large && coords.length
+            ? `${smoothPath} L ${coords[coords.length - 1][0].toFixed(1)} ${(height - pad.b).toFixed(1)} L ${coords[0][0].toFixed(1)} ${(height - pad.b).toFixed(1)} Z`
+            : "";
+        // How far along the line each point is (0..1) so points appear as the line reaches them
+        const segs = coords.slice(1).map((c, i) => Math.hypot(c[0] - coords[i][0], c[1] - coords[i][1]));
+        const totalLen = segs.reduce((a, b) => a + b, 0) || 1;
+        let run = 0;
+        const reach = coords.map((c, i) => (i === 0 ? 0 : (run += segs[i - 1]) / totalLen));
+        const DRAW = 1.4;   // seconds the line takes to draw
+        const grid = large ? "" : [0, .5, 1].map(t => {
+            const gy = pad.t + t * (height - pad.t - pad.b);
+            return `<line x1="${pad.l}" y1="${gy}" x2="${width - pad.r}" y2="${gy}" class="chart-grid"/>`;
+        }).join("");
+        const fmtTick = v => (Math.abs(high - low) < 5 ? Math.round(v * 100) / 100 : Math.round(v * 10) / 10).toLocaleString("en-US");
+        const yTicks = "";
+        const axes = large ? `<line x1="${pad.l}" y1="${pad.t}" x2="${pad.l}" y2="${height - pad.b}" class="chart-axis"/><line x1="${pad.l}" y1="${height - pad.b}" x2="${width - pad.r}" y2="${height - pad.b}" class="chart-axis"/>` : "";
+        const standardY = item.standard ? y(item.standard.value) : NaN;
+        const higherIsBetter = item.standard && [">=", ">"].includes(item.standard.op);
+        const lowerIsBetter = item.standard && ["<=", "<"].includes(item.standard.op);
+        const isRange = item.standard && item.standard.op === "range" && !isNaN(item.standard.value2);
+        const bandW = width - pad.l - pad.r, bottomY = height - pad.b;
+        const rect = (yy, hh, cls) => `<rect x="${pad.l}" y="${yy}" width="${bandW}" height="${Math.max(0, hh)}" class="chart-band ${cls}"/>`;
+        let standardBands = "";
+        if (isRange) {
+            const yHi = y(item.standard.value2);
+            standardBands = rect(pad.t, yHi - pad.t, "chart-bad") + rect(yHi, standardY - yHi, "chart-good") + rect(standardY, bottomY - standardY, "chart-bad");
+        } else if (item.standard && (higherIsBetter || lowerIsBetter)) {
+            standardBands = rect(pad.t, standardY - pad.t, higherIsBetter ? "chart-good" : "chart-bad") + rect(standardY, bottomY - standardY, lowerIsBetter ? "chart-good" : "chart-bad");
+        }
+        const standardLine = item.standard
+            ? `<line x1="${pad.l}" y1="${standardY}" x2="${width - pad.r}" y2="${standardY}" class="chart-standard"/>` + (isRange ? `<line x1="${pad.l}" y1="${y(item.standard.value2)}" x2="${width - pad.r}" y2="${y(item.standard.value2)}" class="chart-standard"/>` : "")
+            : "";
+        const opSign = { ">=": "\u2265", "<=": "\u2264", ">": ">", "<": "<" }[item.standard && item.standard.op] || "";
+        const stdPct = item.standard && !isNaN(item.standard.value) ? (Math.round(item.standard.value * 100) / 100).toLocaleString("en-US") : "";
+        // Put the label at the end (left / right) where the data line is farthest from the standard line,
+        // and draw it last with a white outline so the line / dots never hide it
+        const lastY = y(item.points[item.points.length - 1].value), firstY = y(item.points[0].value);
+        const stdOnLeft = Math.abs(firstY - standardY) > Math.abs(lastY - standardY);
+        const stdLabelY = standardY - 6 < pad.t + 12 ? standardY + 15 : standardY - 6;
+        const standardLabel = large && item.standard && stdPct
+            ? `<text x="${stdOnLeft ? pad.l + 6 : width - pad.r - 4}" y="${stdLabelY}" text-anchor="${stdOnLeft ? "start" : "end"}" paint-order="stroke" stroke="#fff" stroke-opacity=".9" stroke-width="4" stroke-linejoin="round" class="chart-std-label">Standard ${isRange ? stdPct + " \u2013 " + (Math.round(item.standard.value2 * 100) / 100).toLocaleString("en-US") : opSign + " " + stdPct}</text>` : "";
+        const dotState = v => isRange ? ((v >= item.standard.value && v <= item.standard.value2) ? " good" : " bad") : !(higherIsBetter || lowerIsBetter) ? "" : ((higherIsBetter ? v >= item.standard.value : v <= item.standard.value) ? " good" : " bad");
+        const pulses = large ? item.points.map((p, i) => `<circle cx="${x(i)}" cy="${y(p.value)}" r="6" class="chart-pulse${dotState(p.value)}" style="--d:${(reach[i] * DRAW + .3).toFixed(2)}s"/>`).join("") : "";
+        const dots = item.points.map((p, i) => `<circle cx="${x(i)}" cy="${y(p.value)}" r="${large ? 6 : 3.5}" class="chart-dot${dotState(p.value)}${large ? " anim" : ""}" style="--d:${(reach[i] * DRAW).toFixed(2)}s"/>`).join("");
+        const bestIndex = item.points.reduce((best, p, i) => {
+            if (lowerIsBetter) return p.value < item.points[best].value ? i : best;
+            return p.value > item.points[best].value ? i : best;
+        }, 0);
+        const worstIndex = item.points.reduce((worst, p, i) => {
+            if (lowerIsBetter) return p.value > item.points[worst].value ? i : worst;
+            return p.value < item.points[worst].value ? i : worst;
+        }, 0);
+        const valueLabels = large ? item.points.map((p, i) => {
+            const valueText = Number(p.value).toLocaleString("en-US", { maximumFractionDigits: 2 });
+            const labelY = Math.max(y(p.value) - (large ? 12 : 7), pad.t + (large ? 11 : 9));
+            const state = dotState(p.value).trim() || "neutral";
+            const labelHalfWidth = Math.max(14, valueText.length * 3.5);
+            const labelX = Math.max(pad.l + labelHalfWidth, Math.min(x(i), width - pad.r - labelHalfWidth));
+            return `<text x="${labelX}" y="${labelY}" class="chart-value-label ${state}" text-anchor="middle">${esc(valueText)}</text>`;
+        }).join("") : "";
+        const extremeLabel = (index, text, kind) => {
+            if (!large || index < 0) return "";
+            const labelWidth = text === "Lowest" ? 52 : 58;
+            const pointY = y(item.points[index].value);
+            const aboveY = pointY - 38;
+            const labelY = Math.max(pad.t + 16, aboveY);
+            const labelX = Math.max(pad.l + labelWidth / 2, Math.min(x(index), width - pad.r - labelWidth / 2));
+            return `<g class="chart-extreme-label ${kind}"><rect x="${labelX - labelWidth / 2}" y="${labelY - 14}" width="${labelWidth}" height="20" rx="10"/><text x="${labelX}" y="${labelY}" text-anchor="middle">${text}</text></g>`;
+        };
+        const extremeLabels = extremeLabel(bestIndex, "Highest", "best") + (worstIndex === bestIndex ? "" : extremeLabel(worstIndex, "Lowest", "worst"));
+        const labels = item.points.map((p, i) => `<text x="${x(i)}" y="${height - (large ? 10 : 12)}" class="chart-label" ${large ? 'style="font-size:13px;font-weight:700"' : ""} text-anchor="middle">${esc(chartMonthLabel(p.month))}</text>`).join("");
+        const aspect = large ? "xMidYMax meet" : "xMidYMid meet";
+        const defs = large ? `<defs><linearGradient id="${gradientId}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1767b8" stop-opacity=".22"/><stop offset="58%" stop-color="#1767b8" stop-opacity=".07"/><stop offset="100%" stop-color="#1767b8" stop-opacity="0"/></linearGradient></defs>` : "";
+        const area = areaPath ? `<path d="${areaPath}" class="chart-area" fill="url(#${gradientId})" style="--draw:${DRAW}s"/>` : "";
+        return `<svg class="line-chart-svg" viewBox="0 0 ${width} ${height}" preserveAspectRatio="${aspect}" role="img" aria-label="${esc(item.name)} monthly comparison">${defs}${standardBands}${area}${grid}${standardLine}${axes}${yTicks}<path d="${smoothPath}" class="chart-line${large ? " draw" : ""}" pathLength="1" style="--draw:${DRAW}s"/>${pulses}${dots}${valueLabels}${extremeLabels}${labels}${standardLabel}</svg>`;
+    }
+
+    // Column chart (main) - bars start from zero, coloured by the standard, with value labels
+    function columnChartSvg(item) {
+        const box = document.getElementById("mainLineChart");
+        const width = box && box.clientWidth > 200 ? box.clientWidth : 760;
+        const height = box && box.clientHeight > 120 ? box.clientHeight : 340;
+        const pad = { l: 16, r: 88, t: 44, b: 34 };
+        const n = Math.max(item.points.length, 1);
+        const values = item.points.map(p => p.value);
+        if (item.standard && !isNaN(item.standard.value)) values.push(item.standard.value);
+        if (item.standard && !isNaN(item.standard.value2)) values.push(item.standard.value2);
+        const low = Math.min(0, ...values), top = Math.max(...values, 0);
+        const high = top + (top - low || Math.abs(top) || 1) * .16;
+        const plotW = width - pad.l - pad.r, bottomY = height - pad.b;
+        const plotH = bottomY - pad.t;
+        const yy = value => bottomY - ((value - low) / (high - low)) * plotH;
+        const slot = plotW / n;
+        const barWidth = Math.max(18, Math.min(56, slot * .5));
+        const cx = i => pad.l + slot * (i + .5);
+        const zeroY = yy(0);
+        const standardY = item.standard ? yy(item.standard.value) : NaN;
+        const higherIsBetter = item.standard && [">=", ">"].includes(item.standard.op);
+        const lowerIsBetter = item.standard && ["<=", "<"].includes(item.standard.op);
+        const isRange = item.standard && item.standard.op === "range" && !isNaN(item.standard.value2);
+        const state = v => isRange ? ((v >= item.standard.value && v <= item.standard.value2) ? "good" : "bad")
+            : !(higherIsBetter || lowerIsBetter) ? "neutral"
+            : ((higherIsBetter ? v >= item.standard.value : v <= item.standard.value) ? "good" : "bad");
+        const fmt = v => Number(v).toLocaleString("en-US", { maximumFractionDigits: 2 });
+        const fmtTick = v => Number(v).toLocaleString("en-US", { maximumFractionDigits: (high - low) < 5 ? 2 : (high - low) < 50 ? 1 : 0 });
+
+        // light grid + y axis numbers
+        const ticks = [0, .25, .5, .75, 1].map(t => low + t * (high - low));
+        const grid = ticks.map(v => `<line x1="${pad.l}" y1="${yy(v).toFixed(1)}" x2="${width - pad.r}" y2="${yy(v).toFixed(1)}" class="chart-grid"/>`).join("");
+
+        // target zone (soft) so the standard reads as a band, not an axis
+        const zone = (y1, y2, cls) => `<rect x="${pad.l}" y="${Math.min(y1, y2).toFixed(1)}" width="${plotW}" height="${Math.abs(y2 - y1).toFixed(1)}" class="chart-zone ${cls}"/>`;
+        let zones = "";
+        if (isRange) zones = zone(pad.t, yy(item.standard.value2), "bad") + zone(yy(item.standard.value2), yy(item.standard.value), "good") + zone(yy(item.standard.value), bottomY, "bad");
+        else if (higherIsBetter) zones = zone(pad.t, standardY, "good") + zone(standardY, bottomY, "bad");
+        else if (lowerIsBetter) zones = zone(pad.t, standardY, "bad") + zone(standardY, bottomY, "good");
+        const stdLine = item.standard
+            ? `<line x1="${pad.l}" y1="${standardY}" x2="${width - pad.r + 6}" y2="${standardY}" class="chart-standard"/>` + (isRange ? `<line x1="${pad.l}" y1="${yy(item.standard.value2)}" x2="${width - pad.r + 6}" y2="${yy(item.standard.value2)}" class="chart-standard"/>` : "")
+            : "";
+        const opSign = { ">=": "\u2265", "<=": "\u2264", ">": ">", "<": "<" }[item.standard && item.standard.op] || "";
+        const stdText = item.standard && !isNaN(item.standard.value)
+            ? `Standard ${isRange ? fmt(item.standard.value) + " \u2013 " + fmt(item.standard.value2) : opSign + " " + fmt(item.standard.value)}` : "";
+        const stdVal = stdText.replace("Standard ", "");
+        const stdLabel = stdText ? `<g class="chart-std-tag"><text x="${width - pad.r + 10}" y="${standardY - 3}" class="t1">STANDARD</text><text x="${width - pad.r + 10}" y="${standardY + 12}" class="t2">${esc(stdVal)}</text></g>` : "";
+
+        // bars: rounded on top only
+        const r = Math.min(7, barWidth / 3);
+        const bars = item.points.map((p, i) => {
+            const x0 = cx(i) - barWidth / 2, x1 = x0 + barWidth;
+            const yv = yy(p.value);
+            const up = p.value >= 0;
+            const yTop = up ? yv : zeroY, yBot = up ? zeroY : yv;
+            const h = Math.max(1, yBot - yTop);
+            const rr = Math.min(r, h);
+            const d = up
+                ? `M${x0.toFixed(1)} ${yBot.toFixed(1)}V${(yTop + rr).toFixed(1)}Q${x0.toFixed(1)} ${yTop.toFixed(1)} ${(x0 + rr).toFixed(1)} ${yTop.toFixed(1)}H${(x1 - rr).toFixed(1)}Q${x1.toFixed(1)} ${yTop.toFixed(1)} ${x1.toFixed(1)} ${(yTop + rr).toFixed(1)}V${yBot.toFixed(1)}Z`
+                : `M${x0.toFixed(1)} ${yTop.toFixed(1)}H${x1.toFixed(1)}V${(yBot - rr).toFixed(1)}Q${x1.toFixed(1)} ${yBot.toFixed(1)} ${(x1 - rr).toFixed(1)} ${yBot.toFixed(1)}H${(x0 + rr).toFixed(1)}Q${x0.toFixed(1)} ${yBot.toFixed(1)} ${x0.toFixed(1)} ${(yBot - rr).toFixed(1)}Z`;
+            return `<path d="${d}" class="chart-column ${state(p.value)}" style="--d:${(i * .08).toFixed(2)}s"><title>${esc(chartMonthLabel(p.month))}: ${esc(fmt(p.value))}</title></path>`;
+        }).join("");
+
+        // value on top of every bar
+        const valueLabels = item.points.map((p, i) => {
+            const above = p.value >= 0;
+            const ly = above ? yy(p.value) - 8 : yy(p.value) + 15;
+            return `<text x="${cx(i).toFixed(1)}" y="${Math.max(pad.t - 4, ly).toFixed(1)}" class="chart-value-label ${state(p.value)}" text-anchor="middle">${esc(fmt(p.value))}</text>`;
+        }).join("");
+
+        // Highest / Lowest tags above the bars
+        const pts = item.points;
+        const better = (a, b) => (lowerIsBetter ? a < b : a > b);
+        let bestI = 0, worstI = 0;
+        pts.forEach((p, i) => { if (better(p.value, pts[bestI].value)) bestI = i; if (better(pts[worstI].value, p.value)) worstI = i; });
+        const tag = (i, text, kind) => {
+            const w = text === "Lowest" ? 52 : 58;
+            const tx = Math.max(pad.l + w / 2, Math.min(cx(i), width - pad.r - w / 2));
+            const ty = Math.max(pad.t - 24, (pts[i].value >= 0 ? yy(pts[i].value) : zeroY) - 36);
+            return `<g class="chart-extreme-label ${kind}"><rect x="${(tx - w / 2).toFixed(1)}" y="${(ty - 14).toFixed(1)}" width="${w}" height="20" rx="10"/><text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" text-anchor="middle">${text}</text></g>`;
+        };
+        const extremeTags = pts.length > 1 ? tag(bestI, "Highest", "best") + (worstI === bestI ? "" : tag(worstI, "Lowest", "worst")) : "";
+        const labels = item.points.map((p, i) => `<text x="${cx(i).toFixed(1)}" y="${height - 11}" class="chart-label month" style="font-size:13px" text-anchor="middle">${esc(chartMonthLabel(p.month))}</text>`).join("");
+        const axis = `<line x1="${pad.l}" y1="${zeroY.toFixed(1)}" x2="${width - pad.r}" y2="${zeroY.toFixed(1)}" class="chart-axis"/>`;
+        return `<svg class="line-chart-svg column-chart-svg" viewBox="0 0 ${width} ${height}" preserveAspectRatio="xMidYMax meet" role="img" aria-label="${esc(item.name)} monthly comparison column chart">${zones}${grid}${axis}${stdLine}${bars}${stdLabel}${valueLabels}${extremeTags}${labels}</svg>`;
+    }
+
+    // Small column chart for the side cards
+    function miniColumnSvg(item) {
+        const width = 300, height = 145, pad = { l: 8, r: 8, t: 12, b: 24 };
+        const n = Math.max(item.points.length, 1);
+        const values = item.points.map(p => p.value);
+        if (item.standard && !isNaN(item.standard.value)) values.push(item.standard.value);
+        if (item.standard && !isNaN(item.standard.value2)) values.push(item.standard.value2);
+        const low = Math.min(0, ...values), top = Math.max(...values, 0);
+        const high = top + (top - low || Math.abs(top) || 1) * .1;
+        const bottomY = height - pad.b, plotH = bottomY - pad.t, plotW = width - pad.l - pad.r;
+        const yy = v => bottomY - ((v - low) / (high - low)) * plotH;
+        const slot = plotW / n, bw = Math.max(8, Math.min(30, slot * .55));
+        const higher = item.standard && [">=", ">"].includes(item.standard.op);
+        const lower = item.standard && ["<=", "<"].includes(item.standard.op);
+        const range = item.standard && item.standard.op === "range" && !isNaN(item.standard.value2);
+        const state = v => range ? ((v >= item.standard.value && v <= item.standard.value2) ? "good" : "bad")
+            : !(higher || lower) ? "neutral" : ((higher ? v >= item.standard.value : v <= item.standard.value) ? "good" : "bad");
+        const zr = (y1, y2, cls) => `<rect x="${pad.l}" y="${Math.min(y1, y2).toFixed(1)}" width="${plotW}" height="${Math.abs(y2 - y1).toFixed(1)}" class="chart-zone ${cls}"/>`;
+        let zones = "";
+        if (range) zones = zr(pad.t, yy(item.standard.value2), "bad") + zr(yy(item.standard.value2), yy(item.standard.value), "good") + zr(yy(item.standard.value), bottomY, "bad");
+        else if (higher) zones = zr(pad.t, yy(item.standard.value), "good") + zr(yy(item.standard.value), bottomY, "bad");
+        else if (lower) zones = zr(pad.t, yy(item.standard.value), "bad") + zr(yy(item.standard.value), bottomY, "good");
+        const bars = item.points.map((p, i) => {
+            const cx = pad.l + slot * (i + .5), top0 = Math.min(yy(p.value), yy(0)), h = Math.max(1, Math.abs(yy(p.value) - yy(0)));
+            return `<rect x="${(cx - bw / 2).toFixed(1)}" y="${top0.toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="2.5" class="chart-column ${state(p.value)}"/>`;
+        }).join("");
+        const std = item.standard ? `<line x1="${pad.l}" y1="${yy(item.standard.value)}" x2="${width - pad.r}" y2="${yy(item.standard.value)}" class="chart-standard"/>` + (range ? `<line x1="${pad.l}" y1="${yy(item.standard.value2)}" x2="${width - pad.r}" y2="${yy(item.standard.value2)}" class="chart-standard"/>` : "") : "";
+        const labels = item.points.map((p, i) => `<text x="${(pad.l + slot * (i + .5)).toFixed(1)}" y="${height - 8}" class="chart-label" text-anchor="middle">${esc(chartMonthLabel(p.month))}</text>`).join("");
+        return `<svg class="line-chart-svg" viewBox="0 0 ${width} ${height}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="${esc(item.name)} monthly comparison">${zones}${bars}${std}<line x1="${pad.l}" y1="${yy(0)}" x2="${width - pad.r}" y2="${yy(0)}" class="chart-axis"/>${labels}</svg>`;
+    }
+
+    function renderCharts(items, selectedKey, updateSource) {
+        const layout = document.getElementById("kpiChartLayout");
+        if (updateSource) chartSourceItems = items;
+        const filteredItems = filterChartItems(chartSourceItems.length ? chartSourceItems : items);
+        if (!filteredItems.length) { layout.hidden = true; return; }
+        chartItems = filteredItems;
+        document.getElementById("mainLineChart").classList.toggle("no-anim", !!window.__swapNoAnim);
+        selectedChartKey = selectedKey || filteredItems[0].key;
+        const selected = filteredItems.find(item => item.key === selectedChartKey) || filteredItems[0];
+        selectedChartKey = selected.key;
+        document.querySelectorAll("#kpiTiles [data-chart-key]").forEach(card => {
+            card.classList.toggle("chart-selected", card.dataset.chartKey === selected.key);
+        });
+        document.getElementById("mainChartTitle").innerHTML = chartTitleHtml(selected.no, selected.name);
+        document.getElementById("mainChartPeriod").textContent = chartPeriodText();
+        document.getElementById("mainLineChart").innerHTML = mainChartType === "column" ? columnChartSvg(selected) : lineChartSvg(selected, true);
+        const redrawMain = () => {
+            const cur = chartItems.find(item => item.key === selectedChartKey);
+            if (cur && !layout.hidden) document.getElementById("mainLineChart").innerHTML = mainChartType === "column" ? columnChartSvg(cur) : lineChartSvg(cur, true);
+        };
+        requestAnimationFrame(redrawMain);
+        if (!window.__mainChartResize) { window.__mainChartResize = redrawMain; window.addEventListener("resize", () => window.__mainChartResize()); }
+        window.__mainChartResize = redrawMain;
+        const miniItems = filteredItems.filter(item => item.key !== selected.key);
+        const miniHtml = item => `
+            <button type="button" class="kpi-mini-chart" data-chart-key="${esc(item.key)}">
+                <span>${esc(item.name)}</span>${mainChartType === "column" ? miniColumnSvg(item) : lineChartSvg(item, false)}
+            </button>`;
+        const bottomEl = document.getElementById("miniChartsBottom");
+        const rightEl = document.getElementById("miniChartsRight");
+        rightEl.innerHTML = miniItems.map(miniHtml).join("");
+        rightEl.style.setProperty("--right-rows", Math.max(3, Math.ceil(miniItems.length / 2)));
+        bottomEl.hidden = true;
+        layout.hidden = false;
+    }
+
+    // Achieved KPI / Total KPI (shown in the department bar)
+    function setScore(kpis) {
+        const box = document.getElementById("kpiScore");
+        if (!kpis) { box.hidden = true; return; }
+        const done = kpis.filter(k => k.state === "good").length;
+        // Inactive KPIs stay in the total: the sheet only sends Active rows, so a KPI number missing
+        // between KPI 01 and the last one (for example 1, 2, 3, 5 -> KPI 04) is counted as an inactive KPI
+        const nos = kpis.map(k => parseInt(String(k.no || "").replace(/\D/g, ""), 10)).filter(n => n > 0);
+        const absent = SOURCES[currentDept.no].absent || [];   // numbers this department simply does not have: not counted
+        const total = nos.length === kpis.length && nos.length ? Math.max(...nos) - absent.filter(n => n < Math.max(...nos) && !nos.includes(n)).length : kpis.length;
+        document.getElementById("kpiAchieved").textContent = done;
+        document.getElementById("kpiTotal").textContent = total;
+        document.getElementById("kpiPercent").textContent =
+            (total ? Math.round(done / total * 100) : 0) + "%";
+        box.className = "kpi-score " + (total && done === total ? "all" : done === 0 ? "none" : "some");
+        box.hidden = false;
+    }
+
+    // Chart + score boxes show a shimmering skeleton while data loads
+    function setLowerLoading(on) {
+        document.getElementById("kpiLowerSkel").hidden = !on;
+        document.getElementById("kpiLower").hidden = on;
+    }
+
+    // Loading animation: shimmering skeleton cards + bouncing dots
+    function loadingHtml() {
+        const skel = `
+            <div class="kpi-tile kpi-skel">
+                <span class="sk sk-badge"></span>
+                <span class="sk sk-line"></span>
+                <span class="sk sk-line short"></span>
+                <span class="sk sk-value"></span>
+            </div>`;
+        return skel.repeat(TILE_COUNT) + `
+            <div class="kpi-loading">
+                <span class="dots"><i></i><i></i><i></i></span>
+                Loading KPIs
+            </div>`;
+    }
+
+    // Big number + small unit ("1,402 birds/hr" -> 1,402 birds/hr); % stays attached
+    function valueHtml(value) {
+        const m = String(value).match(/^(-?[\d,.]+)\s*(.*)$/);
+        if (!m || !m[2] || m[2] === "%") return esc(value);
+        return `${esc(m[1])}<small>${esc(m[2])}</small>`;
+    }
+
+    // Small donut chart with the percentage in the middle
+    function donutHtml(text) {
+        text = Math.round(parseFloat(text) || 0) + "%";   // whole number inside the donut
+        const pct = Math.max(0, Math.min(100, parseFloat(text) || 0));   // ring is full at 100%+, number shows the real value
+        return `
+            <svg class="kpi-donut" viewBox="0 0 36 36" role="img" aria-label="${esc(text)} of standard">
+                <circle class="track" cx="18" cy="18" r="15.9155"></circle>
+                <circle class="bar" cx="18" cy="18" r="15.9155" style="--p:${pct}"></circle>
+                <text x="18" y="18" text-anchor="middle" dominant-baseline="central" style="font-size:${text.length <= 4 ? 10.5 : 9}px">${esc(text)}</text>
+            </svg>`;
+    }
+
+    // Range standards ("1,200 – 2,000 birds/hr"): the unit drops to its own line under the numbers
+    function standardHtml(text) {
+        const t = String(text || "--");
+        const m = t.match(/^(.*\d)\s+([A-Za-z][A-Za-z\/.]*(?:\s[A-Za-z\/.]+)*)$/);
+        return m && /[\u2013-]/.test(m[1]) ? `${esc(m[1])}<span class="kpi-std-unit">${esc(m[2])}</span>` : esc(t);
+    }
+
+    function tileHtml(no, k) {
+        const result = k.state === "good" ? "Achieved" : k.state === "bad" ? "Not Achieved" : null;
+        const icon = k.state === "good" ? "check_circle" : "cancel";
+        const label = k.no || `KPI ${String(no).padStart(2, "0")}`;
+
+        return `
+            <div class="kpi-tile ${k.state || ""}" data-chart-key="${esc(k.name || "")}">
+                <div class="kpi-tile-top">
+                    <span class="kpi-tile-no">${esc(label)}</span>
+                    ${result
+                        ? `<span class="kpi-result ${k.state}"><span class="material-icons">${icon}</span>${result}</span>`
+                        : (k.status ? `<em class="kpi-nodata">${esc(k.status)}</em>` : "")}
+                </div>
+                <h3>${esc(k.name)}</h3>
+                <div class="kpi-val-row">
+                    <strong>${valueHtml(k.value)}</strong>
+                    ${k.attain ? donutHtml(k.attain) : ""}
+                </div>
+                <div class="kpi-tile-foot">
+                    <div class="kpi-std">
+                        <span>Standard</span>
+                        <b>${standardHtml(k.standard)}</b>
+                    </div>
+                    ${k.change ? `<div class="kpi-month-change ${k.changeState}" title="${esc(k.change)} vs ${esc(k.changePeriod)}" aria-label="${esc(k.change)} vs ${esc(k.changePeriod)}"><b>${esc(k.changeArrow)}</b><small>${esc(k.changeValue)} vs ${esc(k.changePeriod)}</small></div>` : ""}
+                </div>
+                <div class="kpi-tile-back">
+                    <div class="kpi-back-top"><span class="kpi-tile-no">${esc(label)}</span><span class="kpi-back-tag">Formula</span></div>
+                    <h3>${esc(k.name)}</h3>
+                    <div class="kpi-formula-text">${formulaHtml(k.name)}</div>
+                    <div class="kpi-back-std"><span>Standard</span><b>${esc(k.standard || "--")}</b></div>
+                </div>
+            </div>`;
+    }
+
+    // ---- KPI formulas (Google Sheet tab "KPI Formula": Department | KPI Name | Formula) ----
+    const FORMULA_SHEET = "KPI Formula";
+    let formulaMap = null;          // normalised KPI name -> formula text
+    let formulaState = "idle";      // idle | loading | ready | error
+    const normName = t => String(t || "").toLowerCase().replace(/\s+/g, " ").trim();
+
+    // sheet text -> display text: "/" becomes ÷ and "*" becomes ×
+    function prettyFormula(text) {
+        const op = c => `<span class="kpi-op">${c}</span>`;
+        let out = esc(text)
+            .replace(/\s*\*\s*/g, ` ${op("\u00d7")} `)
+            .replace(/(\s|\)|\()\/(\s|\(|\))/g, (m, a, b) => `${a === ")" ? ") " : " "}${op("\u00f7")}${b === "(" ? " (" : " "}`);
+        // + and - : any of - \u2013 \u2212 + counts as an operator when it has a space beside it,
+        // or sits between numbers / brackets. A hyphen inside a word ("On-Time") stays as it is.
+        const sign = /[-\u2010\u2011\u2012\u2013\u2014\u2212+]/;
+        const sp = c => c === undefined || /\s/.test(c);
+        let res = "", i = 0;
+        while (i < out.length) {
+            const c = out[i];
+            if (c === "<") {                                   // skip over already-built <span> tags
+                const end = out.indexOf(">", i);
+                res += out.slice(i, end + 1); i = end + 1; continue;
+            }
+            if (sign.test(c) && i > 0) {
+                const prev = out[i - 1], next = out[i + 1];
+                const spaced = (/\s/.test(prev) && !sp(next) || /\s/.test(next)) && out.slice(0, i).trim() !== "";
+                const tight = (prev === ")" || /\d/.test(prev)) && (next === "(" || /\d/.test(next || ""));
+                const bracket = prev === ")" || next === "(";
+                if (spaced || tight || bracket) {
+                    res = res.replace(/\s+$/, "") + ` ${op(c === "+" ? "+" : "\u2212")} `;
+                    i++; while (out[i] === " ") i++;
+                    continue;
+                }
+            }
+            res += c; i++;
+        }
+        return res.replace(/\s+/g, " ").replace(/\s+<\/span>/g, "</span>").trim();
+    }
+
+    // "(A / B) * 100" -> A over B (centred, with a line between) and "× 100" on the right
+    const unwrap = t => {
+        t = t.trim();
+        while (t[0] === "(" && t[t.length - 1] === ")") {
+            let depth = 0, wraps = true;
+            for (let i = 0; i < t.length - 1; i++) {
+                if (t[i] === "(") depth++; else if (t[i] === ")") depth--;
+                if (depth === 0) { wraps = false; break; }
+            }
+            if (!wraps) break;
+            t = t.slice(1, -1).trim();
+        }
+        return t;
+    };
+    function formulaDisplay(text) {
+        let body = String(text).trim(), mult = "";
+        const m = body.match(/^(.*?)\s*\*\s*(\d[\d.,]*)\s*%?\s*$/);
+        if (m) { body = m[1]; mult = m[2]; }
+        body = unwrap(body);
+        let depth = 0, cut = -1;
+        for (let i = 0; i < body.length; i++) {
+            const c = body[i];
+            if (c === "(") depth++;
+            else if (c === ")") depth--;
+            else if (c === "/" && depth === 0) { cut = i; break; }
+        }
+        if (cut < 0) return `<span class="kpi-formula-line">${prettyFormula(text)}</span>`;
+        const num = unwrap(body.slice(0, cut)), den = unwrap(body.slice(cut + 1));
+        if (!num || !den) return `<span class="kpi-formula-line">${prettyFormula(text)}</span>`;
+        // long wording -> smaller font so the formula stays inside the card
+        const longest = Math.max(num.length, den.length);
+        const fs = longest > 60 ? 10.5 : longest > 40 ? 12 : 15;
+        return `<span class="kpi-frac" style="font-size:calc(${fs}px * var(--s, 1))"><span class="kpi-frac-num">${prettyFormula(num)}</span><span class="kpi-frac-bar"></span><span class="kpi-frac-den">${prettyFormula(den)}</span></span>`
+            + (mult ? `<span class="kpi-frac-mult">\u00d7 ${esc(mult)}</span>` : "");
+    }
+
+    function formulaHtml(name) {
+        if (formulaState === "loading") return `<span class="kpi-formula-wait">Loading formula…</span>`;
+        if (formulaState === "error") return `<span class="kpi-formula-none">Formula list could not be loaded</span>`;
+        const f = formulaMap && formulaMap[normName(name)];
+        return f ? formulaDisplay(f) : `<span class="kpi-formula-none">Formula not added yet</span>`;
+    }
+
+    // refresh the text on the cards already on screen
+    function fillFormulas() {
+        document.querySelectorAll("#kpiTiles .kpi-tile[data-chart-key]").forEach(tile => {
+            const box = tile.querySelector(".kpi-formula-text");
+            if (box) box.innerHTML = formulaHtml(tile.dataset.chartKey);
+        });
+    }
+
+    function ensureFormulas(force) {
+        if (formulaState === "loading" || (formulaState === "ready" && !force)) return;
+        formulaState = "loading";
+        fillFormulas();
+        fetch(`${API_URL}?sheet=${encodeURIComponent(FORMULA_SHEET)}&nocache=1&t=${Date.now()}`)
+            .then(r => r.json())
+            .then(rows => {
+                if (!Array.isArray(rows)) throw new Error(rows.error || "Bad response");
+                formulaMap = {};
+                rows.forEach(r => {
+                    const keys = Object.keys(r);
+                    const nameKey = keys.find(k => /kpi\s*name/i.test(k));
+                    const formulaKey = keys.find(k => /formula/i.test(k));
+                    if (!nameKey || !formulaKey) return;
+                    const f = String(r[formulaKey] || "").trim();
+                    if (f) formulaMap[normName(r[nameKey])] = f;
+                });
+                formulaState = "ready";
+            })
+            .catch(() => { formulaState = "error"; })
+            .finally(fillFormulas);
+    }
+
+    // Flip all cards between values and formulas
+    const formulaBtn = document.getElementById("formulaBtn");
+    formulaBtn.addEventListener("click", () => {
+        const tilesEl = document.getElementById("kpiTiles");
+        const tiles = [...tilesEl.querySelectorAll(".kpi-tile:not(.kpi-skel)")];
+        if (!tiles.length || tilesEl.classList.contains("flipping")) return;
+        ensureFormulas(formulaState === "error");
+        const next = !tilesEl.classList.contains("show-formula");
+        tilesEl.classList.add("flipping");
+        tiles.forEach(t => t.classList.add("flip-out"));
+        setTimeout(() => {
+            tilesEl.classList.toggle("show-formula", next);
+            formulaBtn.classList.toggle("active", next);
+            document.getElementById("formulaBtnText").textContent = next ? "Show values" : "Formulas";
+            tiles.forEach(t => { t.classList.remove("flip-out"); t.classList.add("flip-in"); });
+            setTimeout(() => { tiles.forEach(t => t.classList.remove("flip-in")); tilesEl.classList.remove("flipping"); }, 320);
+        }, 280);
+    });
+
+    const TILE_COUNT = 5;   // KPI tiles per department (data not connected yet)
+
+    const input = document.getElementById("deptInput");
+    const list = document.getElementById("ddList");
+    const dd = document.getElementById("dd");
+
+    function renderList(filter) {
+        const q = (filter || "").trim().toLowerCase();
+        const items = DEPARTMENTS.filter(d =>
+            d.name.toLowerCase().includes(q) || d.code.toLowerCase().includes(q) ||
+            String(d.no).padStart(2, "0") === q || String(d.no) === q);
+
+        list.innerHTML = items.length
+            ? items.map(d => `
+                <li data-no="${d.no}">
+                    <b class="${d.ready ? "act" : ""}">${String(d.no).padStart(2, "0")}</b><span>${d.name}</span><em>${d.code}</em>
+                </li>`).join("")
+            : `<li class="none">No department found</li>`;
+    }
+
+    function stepDept(delta) {
+        const i = currentDept ? DEPARTMENTS.findIndex(x => x.no === currentDept.no) : (delta > 0 ? -1 : 0);
+        selectDept(DEPARTMENTS[(i + delta + DEPARTMENTS.length) % DEPARTMENTS.length]);
+    }
+    function stepTarget(delta) {
+        const i = currentDept ? DEPARTMENTS.findIndex(x => x.no === currentDept.no) : (delta > 0 ? -1 : 0);
+        return DEPARTMENTS[(i + delta + DEPARTMENTS.length) % DEPARTMENTS.length];
+    }
+    [["prevDept", -1], ["nextDept", 1]].forEach(([id, delta]) => {
+        const btn = document.getElementById(id);
+        const setTip = () => {
+            const d = stepTarget(delta);
+            btn.dataset.tip = `${String(d.no).padStart(2, "0")} - ${d.name}`;
+        };
+        btn.addEventListener("mouseenter", setTip);
+        btn.addEventListener("focus", setTip);
+        btn.addEventListener("click", () => { stepDept(delta); setTip(); });
+    });
+
+    function openList(filter) { renderList(filter); list.hidden = false; dd.classList.add("open"); }
+    function closeList() { list.hidden = true; dd.classList.remove("open"); }
+
+    let currentDept = null;
+    const linked = DEPARTMENTS.find(d => d.no == new URLSearchParams(location.search).get("dept"));
+    const refreshBtn = document.getElementById("refreshBtn");
+
+    // Draw cards + charts from sheet rows. When nothing changed since last draw, leave the screen alone
+    // (so the 30s auto refresh does not restart card animations).
+    let lastRenderSig = "";
+    function renderDept(rows, src, always) {
+        const tilesEl = document.getElementById("kpiTiles");
+        const kpis = buildKpis(rows, src);
+        const chartItemsNew = buildChartItems(rows, src).filter(item => new Set(kpis.map(k => k.name)).has(item.name));
+        const sig = JSON.stringify([kpis, chartItemsNew]);
+        if (!always && sig === lastRenderSig) return;
+        lastRenderSig = sig;
+        // Use the actual KPI count so 3/4 cards expand to fill the available width.
+        tilesEl.style.setProperty("--n", Math.max(1, kpis.length));
+        tilesEl.classList.toggle("dense", kpis.length > 5);
+        setScore(kpis);
+        renderCharts(chartItemsNew, selectedChartKey, true);
+        tilesEl.innerHTML = kpis.length
+            ? kpis.map((k, i) => tileHtml(i + 1, k)).join("")
+            : `<p class="kpi-msg">No KPI data available.</p>`;
+        tilesEl.querySelectorAll("[data-chart-key]").forEach(card => {
+            card.classList.toggle("chart-selected", card.dataset.chartKey === selectedChartKey);
+        });
+    }
+
+    // Auto refresh: every 30s (and when the tab comes back) pull the latest sheet data silently
+    const AUTO_REFRESH_MS = 30000;
+    let autoBusy = false;
+    function autoRefresh() {
+        if (autoBusy || document.hidden || !currentDept || !currentDept.ready) return;
+        const src = SOURCES[currentDept.no];
+        if (!src) return;
+        const token = selectToken;
+        autoBusy = true;
+        loadSheet(src.sheet, true)
+            .then(rows => { if (token === selectToken) renderDept(rows, src, false); })
+            .catch(() => {})                       // keep the data already on screen
+            .finally(() => { autoBusy = false; });
+    }
+    setInterval(autoRefresh, AUTO_REFRESH_MS);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) autoRefresh(); });
+
+    // Back to the normal values side (used when another department is picked)
+    function resetFlip() {
+        document.getElementById("kpiTiles").classList.remove("show-formula", "flipping");
+        formulaBtn.classList.remove("active");
+        document.getElementById("formulaBtnText").textContent = "Formulas";
+    }
+
+    function selectDept(d, force) {
+        if (!currentDept || currentDept.no !== d.no) resetFlip();   // new department -> show KPI values first
+        currentDept = d;
+        if (linked) document.getElementById("backBtn").href = `kpi-overview.html?dept=${d.no}`;   // came from the Summary: go back there
+        refreshBtn.classList.remove("spin");
+        const label = `${String(d.no).padStart(2, "0")} - ${d.name}`;
+        input.value = label;
+        closeList();
+
+        document.getElementById("kpiEmpty").hidden = true;
+
+        // Department without a live system -> message only
+        if (!d.ready) {
+            refreshBtn.disabled = true;
+            refreshBtn.title = "Select a department first";
+            document.getElementById("kpiNoticeName").textContent = label;
+            document.getElementById("kpiNotice").hidden = false;
+            document.getElementById("kpiBody").hidden = true;
+            return;
+        }
+
+        document.getElementById("kpiNotice").hidden = true;
+        document.getElementById("kpiChartLayout").hidden = true;
+        setLowerLoading(false);
+        refreshBtn.disabled = false;
+        refreshBtn.title = "Refresh data";
+        document.getElementById("kpiDeptCode").textContent = d.code;
+        document.getElementById("kpiDeptName").textContent =
+            /department$/i.test(d.name) ? d.name : `${d.name} Department`;
+
+        const tilesEl = document.getElementById("kpiTiles");
+        document.getElementById("kpiBody").hidden = false;
+
+        const src = SOURCES[d.no];
+
+        // Connected department -> load real KPIs from the sheet
+        if (src) {
+            formulaBtn.hidden = false;
+            const token = ++selectToken;
+            tilesEl.style.setProperty("--n", 5);
+            tilesEl.classList.remove("dense");
+            setScore(null);
+            tilesEl.innerHTML = loadingHtml();
+            setLowerLoading(true);
+            refreshBtn.classList.add("spin");
+
+            loadSheet(src.sheet, force)
+                .then(rows => {
+                    if (token !== selectToken) return;       // user picked another department
+                    refreshBtn.classList.remove("spin");
+                    setLowerLoading(false);
+                    renderDept(rows, src, true);
+                })
+                .catch(() => {
+                    if (token !== selectToken) return;
+                    refreshBtn.classList.remove("spin");
+                    setLowerLoading(false);
+                    setScore(null);
+                    tilesEl.innerHTML = `<p class="kpi-msg error">Could not load data. Please try again.</p>`;
+                });
+            return;
+        }
+
+        // Not connected yet -> placeholders
+        selectToken++;
+        formulaBtn.hidden = true;
+        let html = "";
+        for (let i = 1; i <= TILE_COUNT; i++) {
+            html += tileHtml(i, { name: "KPI Name", value: "--", status: "No Data" });
+        }
+        tilesEl.style.setProperty("--n", 5);
+        tilesEl.classList.remove("dense");
+        setScore(null);
+        document.getElementById("kpiChartLayout").hidden = true;
+        tilesEl.innerHTML = html;
+    }
+
+    document.getElementById("kpiTiles").addEventListener("click", e => {
+        const card = e.target.closest("[data-chart-key]");
+        if (card && chartItems.length) renderCharts(chartItems, card.dataset.chartKey);
+    });
+
+    function handleMiniChartClick(e) {
+        const chart = e.target.closest("[data-chart-key]");
+        if (!chart) return;
+        const mainBox = document.getElementById("mainLineChart");
+        const rightEl = document.getElementById("miniChartsRight");
+        const oldKey = selectedChartKey;
+        const miniRect = chart.getBoundingClientRect();
+        const miniHtml = chart.innerHTML;
+        window.__swapNoAnim = true;
+        renderCharts(chartItems, chart.dataset.chartKey);
+        window.__swapNoAnim = false;
+        if (!mainBox.animate || window.matchMedia("(prefers-reduced-motion: reduce)").matches || oldKey === selectedChartKey) return;
+        const MOVE = 750, FADE = 250, DUR = MOVE + FADE, T = MOVE / DUR, EASE = "cubic-bezier(.4,0,.2,1)";
+        const newMainRect = mainBox.getBoundingClientRect();
+        const newMini = [...rightEl.querySelectorAll("[data-chart-key]")].find(b => b.dataset.chartKey === oldKey);
+        const box = (r, o) => ({ left: r.left + "px", top: r.top + "px", width: r.width + "px", height: r.height + "px", opacity: o });
+        // only ONE moving layer: the clicked mini chart grows into the main box, then cross-fades into the real chart
+        const sel = chartItems.find(i => i.key === selectedChartKey);
+        const mainSvg = sel ? (mainChartType === "column" ? columnChartSvg(sel) : lineChartSvg(sel, true)) : "";
+        const g = document.createElement("div");
+        g.style.cssText = `position:fixed;margin:0;z-index:50;pointer-events:none;overflow:hidden;box-sizing:border-box;background:#f7f9fd;border:1px solid #d5dcec;border-radius:8px;`;
+        // the mini look and the main look sit on top of each other and morph while the box grows
+        const miniLayer = document.createElement("div");
+        miniLayer.className = "kpi-mini-chart";
+        miniLayer.style.cssText = "position:absolute;inset:0;width:auto;height:auto;border:0;background:transparent;box-shadow:none;transform:none;";
+        miniLayer.innerHTML = miniHtml;
+        const mainLayer = document.createElement("div");
+        mainLayer.className = "kpi-chart no-anim";
+        mainLayer.style.cssText = "position:absolute;inset:0;";
+        mainLayer.innerHTML = mainSvg;
+        g.append(mainLayer, miniLayer);
+        document.body.appendChild(g);
+        g.animate([
+            { ...box(miniRect, 1), offset: 0, easing: EASE },
+            { ...box(newMainRect, 1), offset: T, easing: "linear" },
+            { ...box(newMainRect, 0), offset: 1 }
+        ], { duration: DUR, easing: "linear", fill: "both" }).onfinish = () => g.remove();
+        miniLayer.animate([{ opacity: 1, offset: 0 }, { opacity: 0, offset: T * .45 }, { opacity: 0, offset: 1 }], { duration: DUR, easing: "linear", fill: "both" });
+        mainLayer.animate([{ opacity: 0, offset: 0 }, { opacity: 1, offset: T * .6 }, { opacity: 1, offset: 1 }], { duration: DUR, easing: "linear", fill: "both" });
+        const hold = el => el.animate([{ opacity: 0, offset: 0 }, { opacity: 0, offset: T }, { opacity: 1, offset: 1 }], { duration: DUR, easing: "linear", fill: "backwards" });
+        hold(mainBox);
+        ["mainChartTitle", "mainChartPeriod"].forEach(id => hold(document.getElementById(id)));
+        if (newMini) hold(newMini);
+    }
+
+    document.getElementById("miniChartsRight").addEventListener("click", handleMiniChartClick);
+    document.getElementById("miniChartsBottom").addEventListener("click", handleMiniChartClick);
+
+    const chartFilterBtn = document.getElementById("chartFilterBtn");
+    const chartTypeBtn = document.getElementById("chartTypeBtn");
+    const chartFilterMenu = document.getElementById("chartFilterMenu");
+    const chartFromMonth = document.getElementById("chartFromMonth");
+    const filterIcon = `<svg class="kpi-filter-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18l-7 8v5l-4 2v-7L3 5z"/></svg>`;
+    chartTypeBtn.addEventListener("click", e => {
+        e.stopPropagation();
+        mainChartType = mainChartType === "line" ? "column" : "line";
+        const isColumn = mainChartType === "column";
+        chartTypeBtn.title = isColumn ? "Switch to line chart" : "Switch to column chart";
+        chartTypeBtn.setAttribute("aria-label", chartTypeBtn.title);
+        chartTypeBtn.classList.toggle("active", isColumn);
+        if (chartSourceItems.length) renderCharts(chartSourceItems, selectedChartKey);
+    });
+    chartFilterBtn.addEventListener("click", e => {
+        e.stopPropagation();
+        chartFilterMenu.hidden = !chartFilterMenu.hidden;
+    });
+    chartFilterMenu.addEventListener("click", e => {
+        const option = e.target.closest("[data-chart-filter]");
+        if (!option) return;
+        chartFilterMode = option.dataset.chartFilter;
+        if (chartFilterMode === "fromthis") {
+            const fromDate = new Date(chartFromKey);
+            chartFromMonth.value = `${fromDate.getFullYear()}-${String(fromDate.getMonth() + 1).padStart(2, "0")}`;
+            chartFromMonth.hidden = false;
+            chartFromMonth.focus();
+            if (chartFromMonth.showPicker) chartFromMonth.showPicker();
+            return;
+        }
+        chartFromMonth.hidden = true;
+        chartFilterBtn.innerHTML = `Filter: ${chartFilterMode === "yearly" ? "Yearly" : "Monthly"} ${filterIcon}`;
+        chartFilterMenu.hidden = true;
+        if (chartSourceItems.length) renderCharts(chartSourceItems, selectedChartKey);
+    });
+    chartFromMonth.addEventListener("change", () => {
+        if (!chartFromMonth.value) return;
+        const [year, month] = chartFromMonth.value.split("-").map(Number);
+        chartFromKey = new Date(year, month - 1, 1).getTime();
+        chartFilterMode = "fromthis";
+        chartFilterBtn.innerHTML = `Filter: From This ${filterIcon}`;
+        chartFromMonth.hidden = true;
+        chartFilterMenu.hidden = true;
+        if (chartSourceItems.length) renderCharts(chartSourceItems, selectedChartKey);
+    });
+    document.addEventListener("mousedown", e => {
+        if (!e.target.closest(".kpi-chart-filter")) chartFilterMenu.hidden = true;
+    });
+
+    // Refresh: reload the selected department's data from the Google Sheet
+    refreshBtn.addEventListener("click", () => {
+        if (currentDept && currentDept.ready && !refreshBtn.classList.contains("spin")) {
+            selectDept(currentDept, true);
+        }
+    });
+
+    input.addEventListener("focus", () => { input.select(); openList(""); });
+    input.addEventListener("input", () => openList(input.value));
+
+    list.addEventListener("mousedown", e => {
+        const li = e.target.closest("li[data-no]");
+        if (li) selectDept(DEPARTMENTS.find(d => d.no == li.dataset.no));
+    });
+
+    document.addEventListener("mousedown", e => { if (!dd.contains(e.target)) closeList(); });
+
+    // kpi.html?dept=7 opens that department straight away (linked from the KPI Summary wheel)
+    if (linked) selectDept(linked);
+    </script>
+
+</body>
+
+</html>

@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KPI Matrix | Imo Enterprise Operations Portal</title>
+    <link rel="stylesheet" href="css/kpi-topbar.css">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Icons">
+    <style>
+        html,body{height:100%}
+        body.matrix-body{margin:0;display:flex;flex-direction:column;overflow:hidden;background:#fff;color:#14233f;font-family:"Segoe UI",Calibri,Arial,sans-serif}
+        .sum{display:flex;gap:28px;align-items:baseline;padding:7px 14px;border-bottom:1px solid #dde2ec;font-size:12px;color:#5d6b86}
+        .sum b{font-size:18px;color:#14233f;margin-right:5px}.sum b.r{color:#b3261e}
+        .sum .key{margin-left:auto;font-size:11px}
+        .wrap{flex:1;min-height:0;overflow:auto}
+        table{width:100%;height:100%;border-collapse:collapse;table-layout:fixed;min-width:1100px}
+        th{position:sticky;top:0;z-index:1;background:#f4f6fa;font-size:11px;font-weight:600;color:#5d6b86;text-align:left;padding:5px 8px;border-bottom:2px solid #052b6c}
+        td{border-bottom:1px solid #e4e8f0;border-right:1px solid #eef0f5;padding:1px 8px;overflow:hidden;white-space:nowrap;vertical-align:middle}
+        th.d{width:215px}th.s{width:84px}
+        td.d{font-size:12px;font-weight:600;text-overflow:ellipsis}td.d i{font-style:normal;font-weight:400;color:#8b96ac;margin-right:7px}
+        td.s{font-size:13px;font-weight:700;text-align:right}td.s small{font-weight:400;color:#8b96ac;margin-right:6px}
+        .n{display:block;font-size:10px;line-height:1.15;color:#6b7791;overflow:hidden;text-overflow:ellipsis}
+        .l{display:flex;justify-content:space-between;align-items:baseline;gap:6px;line-height:1.2}
+        .l b{font-size:13px}.l span{font-size:10px;color:#8b96ac;overflow:hidden;text-overflow:ellipsis}
+        td.good{box-shadow:inset 3px 0 0 #2e8b4e}
+        td.bad{box-shadow:inset 3px 0 0 #c5281c;background:#fdf0ef}td.bad b,td.s.low{color:#b3261e}
+        td.off{color:#a3acbf;font-size:10px}
+        tr.none{height:17px}tr.none td{font-size:10.5px;color:#98a2b6;font-weight:400;border-right:0}
+        /* one-screen fit: all 30 departments, one line each, even when every one has data */
+        body.matrix-body .kpi-topbar{min-height:0;height:46px;padding-top:2px;padding-bottom:2px;flex:none}
+        body.matrix-body .kpi-topbar-logo{height:28px;width:auto}
+        body.matrix-body .kpi-brand{flex-direction:row;align-items:center;gap:10px}
+        body.matrix-body .kpi-brand-name small{display:none}
+        body.matrix-body .kpi-title-wrap h1{font-size:20px;margin:0}
+        .sum{padding:3px 14px}.sum b{font-size:15px}
+        .wrap{overflow-y:hidden;overflow-x:auto}
+        th{padding:3px 8px}
+        tr,tr.none{height:calc((100vh - 105px) / 30)}
+        td{padding:0 7px;line-height:1.1;font-size:clamp(9px,1.45vh,13px)}
+        td.d,td.s,.l b{font-size:inherit}
+        .c{display:flex;align-items:center;justify-content:space-between;gap:6px}
+        .c .n{display:block;min-width:0;font-size:.92em}
+        .c b{flex:none;font-size:1.05em}
+        tr.none td{font-size:clamp(9px,1.3vh,11px)}
+    </style>
+</head>
+<body class="matrix-body">
+    <header class="kpi-topbar">
+            <div class="kpi-brand">
+                <img src="assets/Logo.png" alt="Imo Chicken &amp; Agro Logo" class="kpi-topbar-logo">
+                <span class="kpi-brand-name">Imo Chicken &amp; Agro (Pvt) Ltd.<small>MIS Department</small></span>
+            </div>
+            <div class="kpi-title-wrap">
+                <h1>KPI Matrix</h1>
+            </div>
+            <a href="index.html#departments" class="kpi-back"><span class="material-icons">arrow_back</span>Portal</a>
+        </header>
+    <div class="sum" id="sum">Loading...</div>
+    <div class="wrap"><table id="grid"></table></div>
+    <script src="js/departments.js"></script>
+    <script src="js/kpi-shared.js"></script>
+    <script>
+        const MONTH_NAMES = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+        const YEAR = new Date().getFullYear();
+        const esc = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+        const kpiNo = r => parseInt(String(r['KPI No'] || '').replace(/\D/g, ''), 10) || 0;
+
+        // One department's sheet rows -> { kpis: { n: { name, standard, unit, op, months: [12], year, avg } } }
+        function summarize(dept, sheetRows) {
+            const src = SOURCES[dept.no];
+            const kpis = {};
+            const inactive = {};
+            sheetRows.forEach(r => {
+                if (String(r['Status'] || '').trim().toLowerCase() !== 'active') {
+                    const n0 = kpiNo(r), nm = String(r['KPI Name'] || '').trim();
+                    if (n0 && nm) inactive[n0] = nm;
+                    return;
+                }
+                const name = String(r['KPI Name'] || '').trim();
+                const n = kpiNo(r);
+                const stamp = monthKey(r['Month']);
+                if (!name || !n || !stamp) return;
+                const date = new Date(stamp);
+                if (date.getFullYear() !== YEAR) return;
+                const yearly = /^\d{4}$/.test(String(r['Month'] || '').trim());
+                const k = (kpis[n] ||= { n, name, rawStd: null, months: Array(12).fill(null), year: null, latest: 0 });
+                if (stamp >= k.latest) { k.latest = stamp; k.name = name; if (parseStandard(r['Standard'])) k.rawStd = r['Standard']; }
+                const hasValue = String(r['Value'] || '').trim() !== '';
+                if (!hasValue) return;
+                (yearly ? (k.yearRow = r) : (k.monthRows ||= {})[date.getMonth()] = r);
+            });
+            // KPI switched off in the sheet (Status not Active) and not active anywhere else: show as "Inactive"
+            Object.entries(inactive).forEach(([n, name]) => {
+                if (!kpis[n]) kpis[n] = { n: +n, name, inactive: true, months: Array(12).fill(null), year: null, avg: NaN };
+            });
+            // The sheet only returns Active rows, so a KPI number missing between KPI 01 and the last active KPI was switched off
+            const lastN = Math.max(0, ...Object.keys(kpis).map(Number));
+            for (let n = 1; n < lastN; n++) {
+                if (!kpis[n] && !(src.absent || []).includes(n)) kpis[n] = { n, name: 'KPI ' + String(n).padStart(2, '0'), inactive: true, months: Array(12).fill(null), year: null, avg: NaN };
+            }
+            Object.values(kpis).forEach(k => {
+                if (k.inactive) return;
+                const fallback = k.rawStd ? parseStandard(k.rawStd) : null;
+                const metric = r => metricForRow(r, src, fallback);
+                const vals = [];
+                Object.entries(k.monthRows || {}).forEach(([m, r]) => {
+                    const x = metric(r);
+                    if (!isNaN(x.value)) { k.months[m] = x.value; vals.push(x.value); if (x.unit) k.unit = x.unit; }
+                });
+                if (k.yearRow) {
+                    const x = metric(k.yearRow);
+                    if (!isNaN(x.value)) { k.year = x.value; vals.push(x.value); if (x.unit) k.unit = x.unit; }
+                }
+                k.std = fallback ? (src.fractionPercent && !fallback.unit && fallback.n > 0 && fallback.n <= 1 ? { ...fallback, n: fallback.n * 100, unit: '%' } : fallback) : null;
+                if (!k.unit && k.std) k.unit = k.std.unit;
+                k.op = (k.std && k.std.op) || null;
+                k.avg = vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : NaN;
+                // latest month that has a value (a yearly KPI has its single yearly value)
+                let lm = -1;
+                k.months.forEach((v, m) => { if (v != null) lm = m; });
+                k.latest = lm >= 0 ? k.months[lm] : (k.year != null ? k.year : NaN);
+                k.latestLabel = lm >= 0 ? MONTH_NAMES[lm] : (k.year != null ? 'Year ' + YEAR : '');
+            });
+            return kpis;
+        }
+
+        const stdText = k => !k.std ? '' : k.std.op === 'range'
+            ? `${fmt(k.std.n)} – ${withUnit(k.std.n2, k.unit)}`
+            : `${k.op ? SYM[k.op] + ' ' : ''}${withUnit(k.std.n, k.unit)}`;
+        const cls = (v, k) => { const ok = meets(v, k.std, k.op); return ok === null ? 'neutral' : ok ? 'good' : 'bad'; };
+        const tip = k => `${k.name}${k.std ? ' | Standard ' + stdText(k) : ''}`;
+        function render(results) {
+            const max = Math.max(1, ...results.flatMap(r => Object.keys(r.kpis).map(Number)));
+            const cols = Array.from({ length: max }, (_, i) => i + 1);
+            let met = 0, miss = 0, empty = 0;
+            const rows = results.map(({ dept, kpis }) => {
+                const name = `<td class="d" title="${esc(dept.name)}"><i>${String(dept.no).padStart(2, '0')}</i>${esc(dept.name.replace(/\s+Department$/i, ''))}</td>`;
+                const items = Object.values(kpis);
+                if (!items.length) { empty++; return `<tr class="none">${name}<td colspan="${max + 1}">No data</td></tr>`; }
+                let good = 0;
+                const cells = cols.map(n => {
+                    const k = kpis[n];
+                    if (!k) return '<td></td>';
+                    if (k.inactive) return `<td class="off"><span class="c"><span class="n">${esc(k.name)}</span>Inactive</span></td>`;
+                    const c = isNaN(k.latest) ? 'nodata' : cls(k.latest, k);
+                    if (c === 'good') { good++; met++; } else if (c === 'bad') miss++;
+                    const std = k.std ? stdText(k) : '';
+                    const val = isNaN(k.latest) ? '-' : withUnit(k.latest, k.unit);
+                    const t = `${k.name} | ${k.latestLabel} ${val}${std ? ' | Standard ' + std : ''}${isNaN(k.avg) ? '' : ' | Year avg ' + withUnit(+k.avg.toFixed(2), k.unit)}`;
+                    return `<td class="${c}" title="${esc(t)}"><span class="c"><span class="n">${esc(k.name)}</span><b>${esc(val)}</b></span></td>`;
+                }).join('');
+                const pct = Math.round(good / items.length * 100);
+                return `<tr>${name}${cells}<td class="s${pct < 60 ? ' low' : ''}"><small>${good}/${items.length}</small>${pct}%</td></tr>`;
+            }).join('');
+            document.getElementById('grid').innerHTML = `<thead><tr><th class="d">Department</th>${cols.map(n => `<th>KPI ${String(n).padStart(2, '0')}</th>`).join('')}<th class="s">Score</th></tr></thead><tbody>${rows}</tbody>`;
+            const judged = met + miss;
+            document.getElementById('sum').innerHTML = `<span><b>${judged ? Math.round(met / judged * 100) : 0}%</b>achieved</span><span><b>${met}</b>KPIs met</span><span><b class="r">${miss}</b>not met</span><span><b>${empty}</b>departments without data</span><span class="key">Latest month. Each cell: KPI name and actual value (hover for standard). Red = not achieved.</span>`;
+        }
+
+        Promise.all(DEPARTMENTS.map(async dept => {
+            const src = SOURCES[dept.no];
+            if (!src) return { dept, kpis: {} };
+            try {
+                const data = await fetch(`${API_URL}?sheet=${encodeURIComponent(src.sheet)}`).then(r => r.json());
+                if (!Array.isArray(data)) throw new Error(data.error || 'Bad response');
+                return { dept, kpis: summarize(dept, data) };
+            } catch (err) {
+                console.error(dept.name, err);
+                return { dept, kpis: {} };
+            }
+        })).then(render);
+    </script>
+</body>
+</html>

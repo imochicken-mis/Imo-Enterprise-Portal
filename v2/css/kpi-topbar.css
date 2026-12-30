@@ -1,0 +1,40 @@
+/* Top bar shared by kpi.html (Top Management KPI's Dashboard) and kpi-overview.html (KPI Overview) */
+.kpi-topbar {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    padding: 8px 3%;
+    font-family: Calibri, "Segoe UI", Arial, sans-serif;
+    text-transform: uppercase;
+    color: #fff;
+    background: #052b6c;
+    border-bottom: 4px solid #e8ae65;
+    box-shadow: 0 4px 18px rgba(5, 43, 108, .30);
+}
+.kpi-title-wrap { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.kpi-topbar h1 { margin: 0; text-align: center; font-family: Arial, Helvetica, sans-serif; font-size: clamp(15px, 2.3vw, 38px); font-weight: 700; letter-spacing: 1px; white-space: nowrap; color: #fff; }
+.kpi-title-wrap { gap: 0; }
+.kpi-topbar .kpi-month { padding: 0; font-size: 27px; font-weight: 700; line-height: 1.1; letter-spacing: .6px; color: #e8ae65; background: none; border: 0; border-radius: 0; white-space: nowrap; }
+.kpi-topbar .kpi-month:empty { display: none; }
+.kpi-back {
+    display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px;
+    margin-right: 0;
+    transform: translateX(-12px);
+    text-decoration: none; font-size: 14px; font-weight: 700;
+    border-radius: 999px; background: #e8ae65; color: #052b6c;
+    border: 1px solid #e8ae65;
+    font-family: inherit; text-transform: uppercase;
+}
+.kpi-back .material-icons { font-size: 18px; text-transform: none; }
+.kpi-brand { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; flex: none; min-width: 0; }
+.kpi-topbar-logo { height: 66px; margin-left: -4px; background: none; }
+.kpi-brand-name { max-width: none; color: #fff; font-size: 13px; font-weight: 700; line-height: 1; letter-spacing: .1px; text-align: center; text-transform: none; white-space: nowrap; }
+.kpi-brand-name small { display: block; margin-top: 3px; font-size: 11px; font-weight: 600; letter-spacing: .2px; }
+.kpi-topbar { flex: none; padding-left: 2%; }
+
+@media (max-width: 640px) {
+    .kpi-topbar { flex-wrap: wrap; justify-content: center; }
+    .kpi-title-wrap { order: 3; flex-basis: 100%; }
+    .kpi-topbar h1 { font-size: 19px; }
+}
+

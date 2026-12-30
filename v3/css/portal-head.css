@@ -1,0 +1,221 @@
+/* =========================================================
+   DEPARTMENTS PAGE HEADER (index.html only)
+   Every rule is scoped under .portal-head.
+========================================================= */
+
+.portal-head {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    gap: 20px;
+    overflow: hidden;
+    box-sizing: border-box;
+    min-height: 155px;
+    padding: 14px 5%;
+    background:
+        radial-gradient(1.5px 1.5px at 20px 30px, rgba(111, 168, 255, 0.7), transparent 100%) 0 0 / 190px 130px,
+        radial-gradient(1px 1px at 90px 80px, rgba(111, 168, 255, 0.5), transparent 100%) 0 0 / 140px 170px,
+        radial-gradient(ellipse 50% 110% at 50% 0%, rgba(22, 80, 190, 0.55), transparent 70%),
+        #030d2e;
+    color: #ffffff;
+    font-family: "Red Hat Text", "Segoe UI", sans-serif;
+}
+
+/* large arc, echoing the landing page */
+.portal-head::before,
+.portal-head::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    width: 90%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    transform: translateX(-50%);
+    pointer-events: none;
+}
+
+.portal-head::before {
+    top: 22px;
+    border: 2px solid rgba(47, 134, 255, 0.3);
+}
+
+.portal-head::after {
+    top: 34px;
+    border: 1px dashed rgba(61, 127, 224, 0.3);
+}
+
+.portal-head > * {
+    position: relative;
+    z-index: 1;
+}
+
+/* ---------- Left: system status ---------- */
+
+.portal-head .ph-left {
+    justify-self: start;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.portal-head .back-to-intro-btn {
+    margin: 0;
+}
+
+.portal-head .ph-stats {
+    display: grid;
+    grid-template-columns: auto auto auto;
+    align-items: center;
+    gap: 8px 12px;
+    padding: 12px 16px;
+    border: 1px solid rgba(90, 169, 255, 0.35);
+    border-radius: 14px;
+    background: rgba(10, 36, 100, 0.7);
+}
+
+.portal-head .ph-stat strong {
+    display: block;
+    font-size: 22px;
+    line-height: 1.2;
+}
+
+.portal-head .ph-stat small,
+.portal-head .ph-summary,
+.portal-head .ph-clock small {
+    font-size: 12px;
+    color: #b9ccf5;
+}
+
+.portal-head .ph-summary {
+    grid-column: 1 / -1;
+}
+
+.portal-head .ph-active strong {
+    color: #34d399;
+}
+
+.portal-head .ph-pending strong {
+    color: #ffc23d;
+}
+
+.portal-head .ph-ring {
+    --pct: 0;
+    display: grid;
+    place-items: center;
+    width: 54px;
+    height: 54px;
+    border-radius: 50%;
+    background: conic-gradient(#34d399 calc(var(--pct) * 1%), rgba(255, 255, 255, 0.14) 0);
+}
+
+.portal-head .ph-ring span {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: #0a2464;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+/* ---------- Centre: logo and greeting ---------- */
+
+.portal-head .ph-centre {
+    text-align: center;
+}
+
+.portal-head .ph-logo {
+    display: grid;
+    place-items: center;
+    width: 68px;
+    height: 68px;
+    margin: 0 auto 4px;
+    border: 2px solid #5aa9ff;
+    border-radius: 50%;
+    background: #0a2464;
+}
+
+.portal-head .ph-logo img {
+    width: 74%;
+}
+
+.portal-head h1 {
+    margin: 0;
+    font-family: "Red Hat Display", "Segoe UI", sans-serif;
+    font-size: 24px;
+    font-weight: 800;
+    line-height: 1.25;
+}
+
+.portal-head .ph-centre p {
+    margin: 0;
+    font-size: 13px;
+    color: #b9ccf5;
+}
+
+/* ---------- Right: clock and KPI button ---------- */
+
+.portal-head .ph-side {
+    justify-self: end;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 12px;
+}
+
+.portal-head .ph-clock {
+    display: flex;
+    gap: 20px;
+    font-size: 15px;
+}
+
+.portal-head .ph-kpi {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 20px;
+    border-radius: 9px;
+    background: #ffc23d;
+    color: #030d2e;
+    font-size: 14px;
+    font-weight: 700;
+    text-decoration: none;
+    transition: background 0.2s ease;
+}
+
+.portal-head .ph-kpi:hover {
+    background: #ffd777;
+}
+
+/* ---------- Module count, beside the page title ---------- */
+
+.ph-actions {
+    display: flex;
+    justify-content: flex-end;
+}
+
+/* tiles sit closer to the banner */
+.departments-section {
+    padding-top: 14px;
+}
+
+@media (max-width: 900px) {
+
+    .portal-head {
+        grid-template-columns: 1fr;
+        justify-items: center;
+    }
+
+    .portal-head .ph-centre {
+        order: -1;
+    }
+
+    .portal-head .ph-left,
+    .portal-head .ph-side {
+        justify-self: center;
+        align-items: center;
+    }
+
+}
